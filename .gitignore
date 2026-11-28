@@ -1,0 +1,10 @@
+# Pessoal
+index.php
+
+# Dependências
+.php-cs-fixer.cache
+.phpunit.result.cache
+
+# Composer
+composer.phar
+/vendor/
