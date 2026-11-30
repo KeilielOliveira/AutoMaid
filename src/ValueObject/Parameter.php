@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace KeilielOliveira\AutoMaid\ValueObject;
 
-class Argument {
+class Parameter {
     /**
      * @param string[] $type
      */

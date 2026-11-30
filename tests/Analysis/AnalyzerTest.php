@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-use KeilielOliveira\AutoMaid\Analyzer;
-use KeilielOliveira\AutoMaid\ValueObject\Argument;
+use KeilielOliveira\AutoMaid\Analysis\ConstructorAnalyzer;
+use KeilielOliveira\AutoMaid\ValueObject\Parameter;
 use PHPUnit\Framework\TestCase;
 
 final class AnalyzerTest extends TestCase {
-    private Analyzer $analyzer;
+    private ConstructorAnalyzer $analyzer;
 
     protected function setUp(): void {
-        $this->analyzer = new Analyzer();
+        $this->analyzer = new ConstructorAnalyzer();
     }
 
     public function testIsReturningEmptyArgsWhenClassHasNotConstructor(): void {
@@ -28,9 +28,7 @@ final class AnalyzerTest extends TestCase {
     public function testIsReturningConstructorArgumentsSchema(): void {
         $returned = $this->analyzer->analyze( C::class );
         $expected = [
-            new Argument( 'a', [A::class], false ),
-            new Argument( 'b', [B::class], false ),
-            new Argument( 'id', ['int'], false ),
+            new Parameter( 'i', ['int'], false ),
         ];
 
         $this->assertEquals( $expected, $returned );
