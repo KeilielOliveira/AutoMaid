@@ -6,14 +6,17 @@ namespace KeilielOliveira\AutoMaid\Analysis;
 
 use KeilielOliveira\AutoMaid\ValueObject\ArgSchema;
 
-class ConstructorAnalyzer {
+class ArgumentsAnalysis {
     /**
-     * @param class-string $className
-     *
      * @return ArgSchema[]
      */
-    public function analyze( string $className ): array {
-        $reflection = new \ReflectionClass( $className );
+    public function analyze( string|\Closure $classOrFunction ): array {
+        if ( is_string( $classOrFunction ) && class_exists( $classOrFunction ) ) {
+            $reflection = new \ReflectionClass( $classOrFunction );
+        } else {
+            $reflection = new \ReflectionFunction( $classOrFunction );
+        }
+
         $args = $this->getConstructorArgs( $reflection );
 
         if ( empty( $args ) ) {
@@ -24,14 +27,18 @@ class ConstructorAnalyzer {
     }
 
     /**
-     * @param \ReflectionClass<object> $reflection
+     * @param \ReflectionClass<object>|\ReflectionFunction $reflection
      *
      * @return \ReflectionParameter[]
      */
-    private function getConstructorArgs( \ReflectionClass $reflection ): array {
-        $constructor = $reflection->getConstructor();
+    private function getConstructorArgs( \ReflectionClass|\ReflectionFunction $reflection ): array {
+        if ( $reflection instanceof \ReflectionClass ) {
+            $constructor = $reflection->getConstructor();
 
-        return null === $constructor ? [] : $constructor->getParameters();
+            return null === $constructor ? [] : $constructor->getParameters();
+        }
+
+        return $reflection->getParameters();
     }
 
     /**

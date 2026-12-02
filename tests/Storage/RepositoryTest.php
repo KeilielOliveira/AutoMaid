@@ -17,7 +17,7 @@ final class RepositoryTest extends TestCase {
         $class = 'Invalid\Namespace\Class';
 
         $this->expectException( RepositoryError::class );
-        $this->expectExceptionMessageIs( sprintf( 'Classe "%s" não encontrada.', $class ) );
+        $this->expectExceptionMessageIs( sprintf( 'Classe ou função "%s" não encontrada.', $class ) );
 
         $this->repository->setDefaultArgsTo( $class, [] );
     }

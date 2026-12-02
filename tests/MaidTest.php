@@ -93,4 +93,22 @@ final class MaidTest extends TestCase {
 
         $this->assertEquals( $expected, $returned );
     }
+
+    public function testThrowsErrorWithInvalidFunction(): void {
+        $function = 'function_name';
+
+        $this->expectException( MaidError::class );
+        $this->expectExceptionMessageIs( sprintf( 'Função "%s" não encontrada.', $function ) );
+
+        $this->maid->run( $function );
+    }
+
+    public function testIsReturningFunctionResult(): void {
+        $expected = true;
+        $returned = $this->maid->run( function (): bool {
+            return true;
+        } );
+
+        $this->assertSame( $expected, $returned );
+    }
 }

@@ -7,7 +7,7 @@ namespace KeilielOliveira\AutoMaid\Storage;
 use KeilielOliveira\AutoMaid\Errors\RepositoryError;
 
 class Repository {
-    /** @var array<class-string, mixed[]> */
+    /** @var array<string, mixed[]> */
     private array $defaultArgsTo = [];
 
     /** @var array<non-empty-string, mixed> */
@@ -17,16 +17,15 @@ class Repository {
     private array $builtInstances = [];
 
     /**
-     * @param class-string $class
-     * @param mixed[]      $args
+     * @param mixed[] $args
      */
-    public function setDefaultArgsTo( string $class, array $args ): void {
-        $this->hasClass( $class );
-        $this->defaultArgsTo[$class] = $args;
+    public function setDefaultArgsTo( string $classOrFunction, array $args ): void {
+        $this->hasClassOrFunction( $classOrFunction );
+        $this->defaultArgsTo[$classOrFunction] = $args;
     }
 
     public function findInDefaultArgs( string $class, string $arg ): mixed {
-        $this->hasClass( $class );
+        $this->hasClassOrFunction( $class );
 
         if ( !isset( $this->defaultArgsTo[$class] ) ) {
             throw new RepositoryError( sprintf( 'Nenhum argumento padrão encontrado para "%s".', $class ) );
@@ -76,7 +75,7 @@ class Repository {
      * @return T
      */
     public function getInstance( string $class ): object {
-        $this->hasClass( $class );
+        $this->hasClassOrFunction( $class );
 
         if ( !isset( $this->builtInstances[$class] ) ) {
             throw new RepositoryError( sprintf( 'Nenhuma instância encontrada para a classe "%s".', $class ) );
@@ -90,14 +89,14 @@ class Repository {
      * @param class-string $class
      */
     public function removeFromBuiltInstances( string $class ): void {
-        $this->hasClass( $class );
+        $this->hasClassOrFunction( $class );
 
         unset( $this->builtInstances[$class] );
     }
 
-    private function hasClass( string $class ): void {
-        if ( !class_exists( $class ) ) {
-            throw new RepositoryError( sprintf( 'Classe "%s" não encontrada.', $class ) );
+    private function hasClassOrFunction( string $classOrFunction ): void {
+        if ( !class_exists( $classOrFunction ) && !function_exists( $classOrFunction ) ) {
+            throw new RepositoryError( sprintf( 'Classe ou função "%s" não encontrada.', $classOrFunction ) );
         }
     }
 

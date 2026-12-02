@@ -4,19 +4,19 @@ declare(strict_types=1);
 
 namespace KeilielOliveira\AutoMaid;
 
-use KeilielOliveira\AutoMaid\Analysis\ConstructorAnalyzer;
+use KeilielOliveira\AutoMaid\Analysis\ArgumentsAnalysis;
 use KeilielOliveira\AutoMaid\Errors\HouseKeeperError;
 use KeilielOliveira\AutoMaid\Errors\MaidError;
 use KeilielOliveira\AutoMaid\ValueObject\ArgSchema;
 
 class Maid {
-    private ConstructorAnalyzer $analyzer;
+    private ArgumentsAnalysis $analyzer;
 
     /** @var mixed[] */
     private array $args;
 
     public function __construct( private readonly HouseKeeper $houseKeeper = new HouseKeeper() ) {
-        $this->analyzer = new ConstructorAnalyzer();
+        $this->analyzer = new ArgumentsAnalysis();
     }
 
     /**
@@ -61,6 +61,17 @@ class Maid {
         return $object;
     }
 
+    public function run( string|\Closure $function ): mixed {
+        $this->validateFunction( $function );
+
+        $schemas = $this->analyzer->analyze( $function );
+        $args = $this->getArgs( $function, $schemas );
+
+        $this->args = [];
+
+        return $function( ...$args );
+    }
+
     private function validateClass( string $class ): void {
         if ( !class_exists( $class ) ) {
             throw new MaidError( sprintf( '"%s" não é o nome de uma classe valida.', $class ) );
@@ -68,12 +79,21 @@ class Maid {
     }
 
     /**
-     * @param class-string $class
-     * @param ArgSchema[]  $schemas
+     * @phpstan-assert callable $function
+     */
+    private function validateFunction( string|\Closure $function ): void {
+        if ( is_string( $function ) && !function_exists( $function ) ) {
+            throw new MaidError( sprintf( 'Função "%s" não encontrada.', $function ) );
+        }
+    }
+
+    /**
+     * @param ArgSchema[] $schemas
      *
      * @return mixed[]
      */
-    private function getArgs( string $class, array $schemas ): array {
+    private function getArgs( string|\Closure $classOrFunction, array $schemas ): array {
+        $classOrFunction = is_callable( $classOrFunction ) ? 'Closure' : $classOrFunction;
         $args = [];
 
         foreach ( $schemas as $schema ) {
@@ -81,7 +101,7 @@ class Maid {
                 $arg = $this->args[$schema->name];
             } else {
                 try {
-                    $arg = $this->houseKeeper->findArg( $class, $schema );
+                    $arg = $this->houseKeeper->findArg( $classOrFunction, $schema );
                 } catch ( HouseKeeperError $e ) {
                     if ( !$schema->isOptional ) {
                         throw $e;
@@ -92,7 +112,7 @@ class Maid {
             }
 
             if ( !in_array( get_debug_type( $arg ), $schema->type ) && !in_array( 'mixed', $schema->type ) ) {
-                $messageArgs = [$schema->name, $class, get_debug_type( $arg ), implode( '|', $schema->type )];
+                $messageArgs = [$schema->name, $classOrFunction, get_debug_type( $arg ), implode( '|', $schema->type )];
 
                 throw new MaidError( sprintf( 'Argumento "$%s" do construtor da classe "%s" possui um tipo invalido "%s", esperava-se um dos seguintes tipos (%s).', ...$messageArgs ) );
             }

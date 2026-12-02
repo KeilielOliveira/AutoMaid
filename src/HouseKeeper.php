@@ -17,11 +17,10 @@ class HouseKeeper {
     }
 
     /**
-     * @param class-string $class
-     * @param mixed[]      $args
+     * @param mixed[] $args
      */
-    public function setDefaultArgsTo( string $class, array $args ): void {
-        $this->repository->setDefaultArgsTo( $class, $args );
+    public function setDefaultArgsTo( string $classOrFunction, array $args ): void {
+        $this->repository->setDefaultArgsTo( $classOrFunction, $args );
     }
 
     public function setGeneralArg( string $name, mixed $value ): void {
@@ -54,15 +53,12 @@ class HouseKeeper {
         $this->repository->removeFromBuiltInstances( $class );
     }
 
-    /**
-     * @param class-string $class
-     */
-    public function findArg( string $class, ArgSchema $schema ): mixed {
+    public function findArg( string $classOrFunction, ArgSchema $schema ): mixed {
         $methods = ['tryDefaultArgs', 'tryBuiltInstances', 'tryAutoResolveArg', 'tryGeneralArgs'];
         $errors = '';
 
         foreach ( $methods as $m ) {
-            $result = $this->$m( $class, $schema );
+            $result = $this->$m( $classOrFunction, $schema );
 
             if ( $result['found'] ) {
                 return $result['result'];
@@ -77,14 +73,12 @@ class HouseKeeper {
     }
 
     /**
-     * @param class-string $class
-     *
      * @return array{result: mixed, found: bool}
      */
-    private function tryDefaultArgs( string $class, ArgSchema $schema ): array {
+    private function tryDefaultArgs( string $classOrFunction, ArgSchema $schema ): array {
         try {
             $name = $schema->name;
-            $result = $this->repository->findInDefaultArgs( $class, $name );
+            $result = $this->repository->findInDefaultArgs( $classOrFunction, $name );
 
             return $this->buildResponse( $result );
         } catch ( RepositoryError $e ) {
@@ -95,7 +89,7 @@ class HouseKeeper {
     /**
      * @return array{result: mixed, found: bool}
      */
-    private function tryBuiltInstances( string $class, ArgSchema $schema ): array {
+    private function tryBuiltInstances( string $classOrFunction, ArgSchema $schema ): array {
         $errors = '';
 
         foreach ( $schema->type as $type ) {
@@ -116,7 +110,7 @@ class HouseKeeper {
     /**
      * @return array{result: mixed, found: bool}
      */
-    private function tryAutoResolveArg( string $class, ArgSchema $schema ): array {
+    private function tryAutoResolveArg( string $classOrFunction, ArgSchema $schema ): array {
         $errors = '';
 
         foreach ( $schema->type as $type ) {
@@ -137,7 +131,7 @@ class HouseKeeper {
     /**
      * @return array{result: mixed, found: bool}
      */
-    private function tryGeneralArgs( string $class, ArgSchema $schema ): array {
+    private function tryGeneralArgs( string $classOrFunction, ArgSchema $schema ): array {
         try {
             $result = $this->repository->findInGeneralArgs( $schema->name );
 
