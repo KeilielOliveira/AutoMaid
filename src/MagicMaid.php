@@ -12,13 +12,20 @@ class MagicMaid {
     }
 
     /**
+     * Defini um conjunto de argumentos usados na criação do próximo objeto ou execução da próxima função
+     * Aplicavel somente ao primeiro nível, sem persistencia.
+     *
      * @param mixed[] $args
      */
-    public static function use( array $args ): void {
+    public static function use( array $args ): self {
         self::getMaid()->use( $args );
+
+        return new self();
     }
 
     /**
+     * Recupera uma instância da classe recebida, caso não tenha uma, tenta criar a instância.
+     *
      * @template T of object
      *
      * @param class-string<T> $class
@@ -30,6 +37,8 @@ class MagicMaid {
     }
 
     /**
+     * Cria uma nova instância da classe recebida.
+     *
      * @template T of object
      *
      * @param class-string<T> $class
@@ -40,6 +49,9 @@ class MagicMaid {
         return self::getMaid()->get( $class );
     }
 
+    /**
+     * Executa uma função retornando seu resultado.
+     */
     public static function run( string|\Closure $function ): mixed {
         return self::getMaid()->run( $function );
     }

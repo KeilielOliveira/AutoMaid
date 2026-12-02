@@ -58,7 +58,7 @@ final class RepositoryTest extends TestCase {
         $this->expectException( RepositoryError::class );
         $this->expectExceptionMessageIs( sprintf( 'Nome de argumento invalido "%s".', trim( $arg ) ) );
 
-        $this->repository->setInGeneralArgs( $arg, null );
+        $this->repository->setInGeneralArgs( [$arg => null] );
     }
 
     public function testThrowsErrorWhenSearchByInexistentGeneralArg(): void {
@@ -71,7 +71,7 @@ final class RepositoryTest extends TestCase {
     }
 
     public function testIsSettingAndGettingGeneralArgs(): void {
-        $this->repository->setInGeneralArgs( 'a', true );
+        $this->repository->setInGeneralArgs( ['a' => true] );
 
         $expected = true;
         $returned = $this->repository->findInGeneralArgs( 'a' );

@@ -44,7 +44,7 @@ final class HouseKeeperTest extends TestCase {
     }
 
     public function testIsFoundArgInGeneralArgs(): void {
-        $this->houseKeeper->setGeneralArg( 'arg', 'str' );
+        $this->houseKeeper->setGeneralArgs( ['arg' => 'str'] );
         $arg = new ArgSchema( 'arg', ['string'], false );
 
         $expected = 'str';
@@ -59,6 +59,14 @@ final class HouseKeeperTest extends TestCase {
         $this->expectException( HouseKeeperError::class );
         $this->expectExceptionMessageIs( sprintf( 'Argumento "%s" não encontrado, e impossível auto resolver.', $arg->name ) );
 
+        $this->houseKeeper->findArg( $this::class, $arg );
+    }
+
+    public function testThrowsErrorWhenInLoop(): void {
+        $this->expectException( HouseKeeperError::class );
+        $this->expectExceptionMessageIs( sprintf( 'Loop detectado nas dependências da classe "%s".', ClassWithLoopDependenciesEnd::class ) );
+
+        $arg = new ArgSchema( 'arg', [ClassWithLoopDependenciesStart::class], false );
         $this->houseKeeper->findArg( $this::class, $arg );
     }
 }

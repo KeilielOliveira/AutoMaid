@@ -27,3 +27,21 @@ class ClassWithObjectsConstructorParameters {
     public function __construct( ClassWithoutConstructor $a, ClassWithEmptyConstructor $b, ClassWithOptionalConstructorParameters $c, ClassWithConstructorParameters $d ) {
     }
 }
+
+class ClassWithLoopDependenciesStart {
+    // @phpstan-ignore-next-line ( ignorando erro de parâmetro não usado )
+    public function __construct( ClassWithLoopDependenciesMiddle $middle ) {
+    }
+}
+
+class ClassWithLoopDependenciesMiddle {
+    // @phpstan-ignore-next-line ( ignorando erro de parâmetro não usado )
+    public function __construct( ClassWithLoopDependenciesEnd $end ) {
+    }
+}
+
+class ClassWithLoopDependenciesEnd {
+    // @phpstan-ignore-next-line ( ignorando erro de parâmetro não usado )
+    public function __construct( ClassWithLoopDependenciesStart $start ) {
+    }
+}

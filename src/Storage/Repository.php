@@ -7,7 +7,7 @@ namespace KeilielOliveira\AutoMaid\Storage;
 use KeilielOliveira\AutoMaid\Errors\RepositoryError;
 
 class Repository {
-    /** @var array<string, mixed[]> */
+    /** @var array<string, array<non-empty-string, mixed>> */
     private array $defaultArgsTo = [];
 
     /** @var array<non-empty-string, mixed> */
@@ -21,6 +21,8 @@ class Repository {
      */
     public function setDefaultArgsTo( string $classOrFunction, array $args ): void {
         $this->hasClassOrFunction( $classOrFunction );
+        $args = $this->validateArgs( $args );
+
         $this->defaultArgsTo[$classOrFunction] = $args;
     }
 
@@ -38,11 +40,13 @@ class Repository {
         return $this->defaultArgsTo[$class][$arg];
     }
 
-    public function setInGeneralArgs( string $name, mixed $value ): void {
-        $name = trim( $name );
-        $this->isValidName( $name );
+    /**
+     * @param mixed[] $args
+     */
+    public function setInGeneralArgs( array $args ): void {
+        $args = $this->validateArgs( $args );
 
-        $this->generalArgs[$name] = $value;
+        $this->generalArgs = array_merge( $this->generalArgs, $args );
     }
 
     public function findInGeneralArgs( string $name ): mixed {
@@ -101,11 +105,26 @@ class Repository {
     }
 
     /**
+     * @param mixed[] $args
+     *
+     * @return array<non-empty-string, mixed>
+     */
+    private function validateArgs( array $args ): array {
+        foreach ( $args as $key => $value ) {
+            $this->isValidName( $key );
+
+            $args[trim( $key )] = $value;
+        }
+
+        return $args;
+    }
+
+    /**
      * @phpstan-assert non-empty-string $name
      */
-    private function isValidName( string $name ): void {
-        if ( !preg_match( '/^[a-zA-Z][a-zA-Z0-9_]*$/', $name ) ) {
-            throw new RepositoryError( sprintf( 'Nome de argumento invalido "%s".', $name ) );
+    private function isValidName( mixed $name ): void {
+        if ( !is_string( $name ) || !preg_match( '/^[a-zA-Z][a-zA-Z0-9_]*$/', trim( $name ) ) ) {
+            throw new RepositoryError( sprintf( 'Nome de argumento invalido "%s".', is_string( $name ) ? trim( $name ) : var_export( $name, true ) ) );
         }
     }
 }

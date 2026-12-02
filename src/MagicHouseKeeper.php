@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace KeilielOliveira\AutoMaid;
 
-use KeilielOliveira\AutoMaid\ValueObject\ArgSchema;
 use KeilielOliveira\AutoMaid\ValueObject\MagicInstances;
 
 class MagicHouseKeeper {
@@ -13,43 +12,27 @@ class MagicHouseKeeper {
     }
 
     /**
-     * @param mixed[] $args
+     * Define um conjunto de argumentos padrão para a função ou classe passada.
+     *
+     * @param array<non-empty-string, mixed> $args
      */
     public static function setDefaultArgsTo( string $classOrFunction, array $args ): void {
         self::getHouseKeeper()->setDefaultArgsTo( $classOrFunction, $args );
     }
 
-    public static function setGeneralArg( string $name, mixed $value ): void {
-        self::getHouseKeeper()->setGeneralArg( $name, $value );
+    /**
+     * Define um conjunto de argumentos gerais que qualquer classe ou função poderão usar.
+     *
+     * @param array<non-empty-string, mixed> $args
+     */
+    public static function setGeneralArgs( array $args ): void {
+        self::getHouseKeeper()->setGeneralArgs( $args );
     }
 
+    /**
+     * Remove um argumento geral especificado.
+     */
     public static function removeGeneralArg( string $name ): void {
         self::getHouseKeeper()->removeGeneralArg( $name );
-    }
-
-    public static function setInstance( object $object ): void {
-        self::getHouseKeeper()->setInstance( $object );
-    }
-
-    /**
-     * @template T of object
-     *
-     * @param class-string<T> $class
-     *
-     * @return T
-     */
-    public static function getInstance( string $class ): object {
-        return self::getHouseKeeper()->getInstance( $class );
-    }
-
-    /**
-     * @param class-string $class
-     */
-    public static function removeInstance( string $class ): void {
-        self::getHouseKeeper()->removeInstance( $class );
-    }
-
-    public static function findArg( string $classOrFunction, ArgSchema $schema ): mixed {
-        return self::getHouseKeeper()->findArg( $classOrFunction, $schema );
     }
 }

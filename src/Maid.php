@@ -15,11 +15,17 @@ class Maid {
     /** @var mixed[] */
     private array $args;
 
+    /**
+     * @param HouseKeeper $houseKeeper instância do HouseKeeper usada por essa instância da Maid
+     */
     public function __construct( private readonly HouseKeeper $houseKeeper = new HouseKeeper() ) {
         $this->analyzer = new ArgumentsAnalysis();
     }
 
     /**
+     * Defini um conjunto de argumentos usados na criação do próximo objeto ou execução da próxima função
+     * Aplicavel somente ao primeiro nível, sem persistencia.
+     *
      * @param mixed[] $args
      */
     public function use( array $args ): self {
@@ -29,6 +35,8 @@ class Maid {
     }
 
     /**
+     * Recupera uma instância da classe recebida, caso não tenha uma, tenta criar a instância.
+     *
      * @template T of object
      *
      * @param class-string<T> $class
@@ -46,6 +54,8 @@ class Maid {
     }
 
     /**
+     * Cria uma nova instância da classe recebida.
+     *
      * @template T of object
      *
      * @param class-string<T> $class
@@ -65,6 +75,9 @@ class Maid {
         return $object;
     }
 
+    /**
+     * Executa uma função retornando seu resultado.
+     */
     public function run( string|\Closure $function ): mixed {
         $this->validateFunction( $function );
 
