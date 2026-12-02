@@ -4,23 +4,23 @@ declare(strict_types=1);
 
 namespace KeilielOliveira\AutoMaid\Analysis;
 
-use KeilielOliveira\AutoMaid\ValueObject\Parameter;
+use KeilielOliveira\AutoMaid\ValueObject\ArgSchema;
 
 class ConstructorAnalyzer {
     /**
      * @param class-string $className
      *
-     * @return Parameter[]
+     * @return ArgSchema[]
      */
     public function analyze( string $className ): array {
         $reflection = new \ReflectionClass( $className );
-        $parameters = $this->getConstructorArgs( $reflection );
+        $args = $this->getConstructorArgs( $reflection );
 
-        if ( empty( $parameters ) ) {
-            return $parameters;
+        if ( empty( $args ) ) {
+            return $args;
         }
 
-        return $this->buildSchema( $parameters );
+        return $this->buildSchema( $args );
     }
 
     /**
@@ -35,18 +35,18 @@ class ConstructorAnalyzer {
     }
 
     /**
-     * @param \ReflectionParameter[] $parameters
+     * @param \ReflectionParameter[] $args
      *
-     * @return Parameter[]
+     * @return ArgSchema[]
      */
-    private function buildSchema( array $parameters ): array {
+    private function buildSchema( array $args ): array {
         $schema = [];
 
-        foreach ( $parameters as $arg ) {
+        foreach ( $args as $arg ) {
             $type = $arg->getType();
 
             if ( !$type instanceof \ReflectionUnionType ) {
-                $schema[] = new Parameter( $arg->getName(), [$type instanceof \ReflectionNamedType ? $type->getName() : 'mixed'], $arg->isOptional() );
+                $schema[] = new ArgSchema( $arg->getName(), [$type instanceof \ReflectionNamedType ? $type->getName() : 'mixed'], $arg->isOptional() );
 
                 continue;
             }
@@ -57,7 +57,7 @@ class ConstructorAnalyzer {
                 $types[] = $t instanceof \ReflectionNamedType ? $t->getName() : 'mixed';
             }
 
-            $schema[] = new Parameter( $arg->getName(), $types, $arg->isOptional() );
+            $schema[] = new ArgSchema( $arg->getName(), $types, $arg->isOptional() );
         }
 
         return $schema;

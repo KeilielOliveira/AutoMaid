@@ -1,0 +1,112 @@
+<?php
+
+declare(strict_types=1);
+
+namespace KeilielOliveira\AutoMaid\Storage;
+
+use KeilielOliveira\AutoMaid\Errors\RepositoryError;
+
+class Repository {
+    /** @var array<class-string, mixed[]> */
+    private array $defaultArgsTo = [];
+
+    /** @var array<non-empty-string, mixed> */
+    private array $generalArgs = [];
+
+    /** @var array<class-string, object> */
+    private array $builtInstances = [];
+
+    /**
+     * @param class-string $class
+     * @param mixed[]      $args
+     */
+    public function setDefaultArgsTo( string $class, array $args ): void {
+        $this->hasClass( $class );
+        $this->defaultArgsTo[$class] = $args;
+    }
+
+    public function findInDefaultArgs( string $class, string $arg ): mixed {
+        $this->hasClass( $class );
+
+        if ( !isset( $this->defaultArgsTo[$class] ) ) {
+            throw new RepositoryError( sprintf( 'Nenhum argumento padrão encontrado para "%s".', $class ) );
+        }
+
+        if ( !isset( $this->defaultArgsTo[$class][$arg] ) ) {
+            throw new RepositoryError( sprintf( 'Argumento "%s" não encontrado nos argumentos padrão da classe "%s".', $arg, $class ) );
+        }
+
+        return $this->defaultArgsTo[$class][$arg];
+    }
+
+    public function setInGeneralArgs( string $name, mixed $value ): void {
+        $name = trim( $name );
+        $this->isValidName( $name );
+
+        $this->generalArgs[$name] = $value;
+    }
+
+    public function findInGeneralArgs( string $name ): mixed {
+        $name = trim( $name );
+        $this->isValidName( $name );
+
+        if ( !isset( $this->generalArgs[$name] ) ) {
+            throw new RepositoryError( sprintf( 'Argumento "%s" não encontrado nos argumentos gerais.', $name ) );
+        }
+
+        return $this->generalArgs[$name];
+    }
+
+    public function removeFromGeneralArgs( string $name ): void {
+        $name = trim( $name );
+        $this->isValidName( $name );
+
+        unset( $this->generalArgs[$name] );
+    }
+
+    public function setInstance( object $object ): void {
+        $this->builtInstances[$object::class] = $object;
+    }
+
+    /**
+     * @template T of object
+     *
+     * @param class-string<T> $class
+     *
+     * @return T
+     */
+    public function getInstance( string $class ): object {
+        $this->hasClass( $class );
+
+        if ( !isset( $this->builtInstances[$class] ) ) {
+            throw new RepositoryError( sprintf( 'Nenhuma instância encontrada para a classe "%s".', $class ) );
+        }
+
+        // @phpstan-ignore return.type ( retorna a instância da classe recebida caso encontrada )
+        return $this->builtInstances[$class];
+    }
+
+    /**
+     * @param class-string $class
+     */
+    public function removeFromBuiltInstances( string $class ): void {
+        $this->hasClass( $class );
+
+        unset( $this->builtInstances[$class] );
+    }
+
+    private function hasClass( string $class ): void {
+        if ( !class_exists( $class ) ) {
+            throw new RepositoryError( sprintf( 'Classe "%s" não encontrada.', $class ) );
+        }
+    }
+
+    /**
+     * @phpstan-assert non-empty-string $name
+     */
+    private function isValidName( string $name ): void {
+        if ( !preg_match( '/^[a-zA-Z][a-zA-Z0-9_]*$/', $name ) ) {
+            throw new RepositoryError( sprintf( 'Nome de argumento invalido "%s".', $name ) );
+        }
+    }
+}

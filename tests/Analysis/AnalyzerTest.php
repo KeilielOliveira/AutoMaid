@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use KeilielOliveira\AutoMaid\Analysis\ConstructorAnalyzer;
-use KeilielOliveira\AutoMaid\ValueObject\Parameter;
+use KeilielOliveira\AutoMaid\ValueObject\ArgSchema;
 use PHPUnit\Framework\TestCase;
 
 final class AnalyzerTest extends TestCase {
@@ -14,21 +14,22 @@ final class AnalyzerTest extends TestCase {
     }
 
     public function testIsReturningEmptyArgsWhenClassHasNotConstructor(): void {
-        $returned = $this->analyzer->analyze( A::class );
+        $returned = $this->analyzer->analyze( ClassWithoutConstructor::class );
 
         $this->assertEmpty( $returned );
     }
 
     public function testIsReturningEmptyArgsWhenConstructorHasNotArgs(): void {
-        $returned = $this->analyzer->analyze( B::class );
+        $returned = $this->analyzer->analyze( ClassWithEmptyConstructor::class );
 
         $this->assertEmpty( $returned );
     }
 
     public function testIsReturningConstructorArgumentsSchema(): void {
-        $returned = $this->analyzer->analyze( C::class );
+        $returned = $this->analyzer->analyze( ClassWithConstructorParameters::class );
         $expected = [
-            new Parameter( 'i', ['int'], false ),
+            new ArgSchema( 'a', ['int'], false ),
+            new ArgSchema( 'b', ['mixed'], false ),
         ];
 
         $this->assertEquals( $expected, $returned );

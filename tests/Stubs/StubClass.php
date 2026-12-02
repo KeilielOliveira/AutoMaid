@@ -2,22 +2,28 @@
 
 declare(strict_types=1);
 
-class A {
+class ClassWithoutConstructor {
 }
 
-class B {
+class ClassWithEmptyConstructor {
     public function __construct() {
     }
 }
 
-class C {
+class ClassWithOptionalConstructorParameters {
     // @phpstan-ignore-next-line ( ignorando erro de parâmetro não usado )
-    public function __construct( int $i ) {
+    public function __construct( int $a = 10 ) {
     }
 }
 
-class D {
+class ClassWithConstructorParameters {
     // @phpstan-ignore-next-line ( ignorando erro de parâmetro não usado )
-    public function __construct( A $a, B $b, C $c ) {
+    public function __construct( int $a, $b ) {
+    }
+}
+
+class ClassWithObjectsConstructorParameters {
+    // @phpstan-ignore-next-line ( ignorando erro de parâmetro não usado )
+    public function __construct( ClassWithoutConstructor $a, ClassWithEmptyConstructor $b, ClassWithOptionalConstructorParameters $c, ClassWithConstructorParameters $d ) {
     }
 }
