@@ -49,14 +49,15 @@ MagicHouseKeeper::setDefaultArgsTo( 'MyClass', [
 
 | Nome | Tipo | Sintaxe | Descrição |
 |------|------|--------|-----------|
-| $classOrFunction | string | 'MyClass'\|'myFunction' | nome da classe ou função que irá utilizar os argumentos |
-| $args | array<non-empty-string, mixed> | \['argOne' => 'value'] | argumentos que serão utilizados |
+| $classOrFunction | class-string\|non-empty-string | 'MyClass'\|'myFunction' | nome da classe ou função que irá utilizar os argumentos |
+| $args | array<non-empty-string, mixed> | \['arg' => 'value'] | argumentos que serão utilizados |
 
 ### Retorno
 
 | Tipo | Caso | Descrição |
 |------|------|-----------|
 | void | padrão | nada é retornado |
+| RepositoryError | nome da classe ou função inválida | erro quanto o nome da classe ou função é inválida |
 | RepositoryError | nome de argumento inválido | erro quando o nome dos argumentos passados não corresponde aos critérios de um nome de variável |
 
 ## setGeneralArgs()
@@ -81,7 +82,7 @@ MagicHouseKeeper::setGeneralArgs( ['argOne' => true] );
 
 | Nome | Tipo | Sintaxe | Descrição |
 |------|------|--------|-----------|
-| $args | array<non-empty-string, mixed> | \['argOne' => 'value'] | argumentos que serão utilizados |
+| $args | array<non-empty-string, mixed> | \['arg' => 'value'] | argumentos que serão utilizados |
 
 ### Retorno
 

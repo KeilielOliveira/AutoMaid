@@ -48,6 +48,7 @@ MagicMaid::use( ['argOne' => 'Argumento qualquer'] );
 | Tipo | Caso | Descrição |
 |------|------|-----------|
 | self | padrão | retorna uma instância de si mesmo |
+| MaidError | nome de argumento inváodlo | retorna um erro quando o nome de um argumento não segue a convenção de nomes de variáveis do PHP |
 
 ## get()
 
@@ -85,6 +86,7 @@ MagicMaid::get( 'MyClass' );
 | object | padrão | retorno padrão, objeto da classe recebida |
 | MaidError | classe inválida | erro quando o nome da classe recebida é inválida |
 | HouseKeeperError | argumento não encontrado | erro quando um argumento não opcional requerido pelo construtor da classe ou função não é encontrado |
+| HouseKeeperError | loop detectado | erro quando um loop de dependências é detectado |
 | MaidError | tipo de argumento inválido | erro quando o tipo do argumento encontrado não é o mesmo do tipo esperado |
 
 ## new()
@@ -123,6 +125,7 @@ MagicMaid::new( 'MyClass' );
 | object | padrão | retorno padrão, objeto da classe recebida |
 | MaidError | classe inválida | erro quando o nome da classe recebida é inválida |
 | HouseKeeperError | argumento não encontrado | erro quando um argumento não opcional requerido pelo construtor da classe ou função não é encontrado |
+| HouseKeeperError | loop detectado | erro quando um loop de dependências é detectado |
 | MaidError | tipo de argumento inválido | erro quando o tipo do argumento encontrado não é o mesmo do tipo esperado |
 
 ## run()
