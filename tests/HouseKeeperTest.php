@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use KeilielOliveira\AutoMaid\Errors\HouseKeeperError;
+use KeilielOliveira\AutoMaid\Errors\RepositoryError;
 use KeilielOliveira\AutoMaid\HouseKeeper;
 use KeilielOliveira\AutoMaid\ValueObject\ArgSchema;
 use PHPUnit\Framework\TestCase;
@@ -58,5 +59,23 @@ final class HouseKeeperTest extends TestCase {
         // Se chegou ao final sem erros, então não foi detectado um falso loop
         // @phpstan-ignore method.alreadyNarrowedType ( sempre vai ser true )
         $this->assertTrue( true );
+    }
+
+    public function testIsBindingClassInInterface(): void {
+        $class = ClassWithBindInterface::class;
+        $this->houseKeeper->bind( BindInterface::class, $class );
+        $arg = new ArgSchema( 'arg', [BindInterface::class], false );
+
+        $object = $this->houseKeeper->findArg( $class, $arg );
+        $this->assertInstanceOf( $class, $object );
+    }
+
+    public function testThrowsErrorWithInvalidInterface(): void {
+        $interface = ClassWithoutConstructor::class;
+
+        $this->expectException( RepositoryError::class );
+        $this->expectExceptionMessageIs( sprintf( 'Interface "%s" não encontrada.', $interface ) );
+
+        $this->houseKeeper->bind( $interface, ClassWithoutConstructor::class );
     }
 }

@@ -147,6 +147,10 @@ class Maid {
                     return;
                 }
 
+                if ( interface_exists( $type ) && $arg instanceof $type ) {
+                    return;
+                }
+
                 if ( get_debug_type( $arg ) === $type ) {
                     return;
                 }

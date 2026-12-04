@@ -25,7 +25,7 @@ class HouseKeeper {
      * @param array<non-empty-string, mixed> $args            os argumentos padrão que serão salvos
      */
     public function setDefaultArgsTo( string $classOrFunction, array $args ): void {
-        $this->repository->setDefaultArgsTo( $classOrFunction, $args );
+        $this->repository->setInDefaultArgs( $classOrFunction, $args );
     }
 
     /**
@@ -47,10 +47,20 @@ class HouseKeeper {
     }
 
     /**
+     * Conecta uma interface a uma classe, que será usada quando o tipo do argumento for essa interface.
+     *
+     * @param class-string $interface
+     * @param class-string $class
+     */
+    public function bind( string $interface, string $class ): void {
+        $this->repository->setInBindings( $interface, $class );
+    }
+
+    /**
      * @internal
      */
     public function setInstance( object $object ): void {
-        $this->repository->setInstance( $object );
+        $this->repository->setInInstances( $object );
     }
 
     /**
@@ -63,7 +73,7 @@ class HouseKeeper {
      * @return array{response?: T, found: bool}
      */
     public function getInstance( string $class ): array {
-        return $this->repository->getInstance( $class );
+        return $this->repository->findInInstances( $class );
     }
 
     /**
@@ -72,7 +82,7 @@ class HouseKeeper {
      * @param class-string $class
      */
     public function removeInstance( string $class ): void {
-        $this->repository->removeFromBuiltInstances( $class );
+        $this->repository->removeFromInstances( $class );
     }
 
     /**
@@ -86,6 +96,8 @@ class HouseKeeper {
 
         $this->validateIsInLoop( $classOrFunction, $schema );
         $this->objectsStack[] = $classOrFunction;
+
+        $schema = $this->tryFindInBindings( $schema );
 
         foreach ( $methods as $m ) {
             $response = $this->$m( $classOrFunction, $schema );
@@ -109,6 +121,24 @@ class HouseKeeper {
         }
     }
 
+    private function tryFindInBindings( ArgSchema $schema ): ArgSchema {
+        $schemaTypes = [];
+
+        foreach ( $schema->type as $type ) {
+            if ( interface_exists( $type ) ) {
+                $response = $this->repository->findInBindings( $type );
+
+                if ( $response['found'] && isset( $response['response'] ) ) {
+                    $schemaTypes[] = $response['response'];
+                }
+            } else {
+                $schemaTypes[] = $type;
+            }
+        }
+
+        return new ArgSchema( $schema->name, $schemaTypes, $schema->isOptional );
+    }
+
     /**
      * @return array{response?: mixed, found: bool}
      */
@@ -124,7 +154,7 @@ class HouseKeeper {
 
         foreach ( $schema->type as $type ) {
             if ( class_exists( $type ) ) {
-                return $this->repository->getInstance( $type );
+                return $this->repository->findInInstances( $type );
             }
         }
 

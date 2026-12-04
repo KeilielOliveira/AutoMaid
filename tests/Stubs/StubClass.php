@@ -45,3 +45,9 @@ class ClassWithLoopDependenciesEnd {
     public function __construct( ClassWithLoopDependenciesStart $start ) {
     }
 }
+
+interface BindInterface {
+}
+
+class ClassWithBindInterface implements BindInterface {
+}

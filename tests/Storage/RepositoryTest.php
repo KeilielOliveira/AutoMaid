@@ -19,7 +19,7 @@ final class RepositoryTest extends TestCase {
         $this->expectException( RepositoryError::class );
         $this->expectExceptionMessageIs( sprintf( 'Classe ou função "%s" não encontrada.', $class ) );
 
-        $this->repository->setDefaultArgsTo( $class, [] );
+        $this->repository->setInDefaultArgs( $class, [] );
     }
 
     public function testThrowsErrorWithInvalidArgName(): void {
@@ -29,7 +29,7 @@ final class RepositoryTest extends TestCase {
         $this->expectException( RepositoryError::class );
         $this->expectExceptionMessageIs( sprintf( 'Nome de argumento inválido "%s".', '_' ) );
 
-        $this->repository->setDefaultArgsTo( $class, $args );
+        $this->repository->setInDefaultArgs( $class, $args );
     }
 
     public function testThrowsErrorWithInvalidFunctionName(): void {
@@ -38,7 +38,7 @@ final class RepositoryTest extends TestCase {
         $this->expectException( RepositoryError::class );
         $this->expectExceptionMessageIs( sprintf( 'Classe ou função "%s" não encontrada.', $function ) );
 
-        $this->repository->setDefaultArgsTo( $function, [] );
+        $this->repository->setInDefaultArgs( $function, [] );
     }
 
     /**
@@ -49,8 +49,8 @@ final class RepositoryTest extends TestCase {
         $function = 'functionWithoutArgs';
         $args = ['arg' => null];
 
-        $this->repository->setDefaultArgsTo( $class, $args );
-        $this->repository->setDefaultArgsTo( $function, $args );
+        $this->repository->setInDefaultArgs( $class, $args );
+        $this->repository->setInDefaultArgs( $function, $args );
 
         $expected = ['found' => true, 'response' => null];
         $this->assertArraysAreEqual( $expected, $this->repository->findInDefaultArgs( $class, 'arg' ) );
@@ -62,7 +62,7 @@ final class RepositoryTest extends TestCase {
      */
     public function testReturnsFalseWhenArgNotFoundInDefaultArgsTo(): void {
         $class = ClassWithoutConstructor::class;
-        $this->repository->setDefaultArgsTo( $class, [] );
+        $this->repository->setInDefaultArgs( $class, [] );
 
         $expected = ['found' => false];
         $this->assertArraysAreEqual( $expected, $this->repository->findInDefaultArgs( $class, 'arg' ) );
@@ -78,5 +78,15 @@ final class RepositoryTest extends TestCase {
 
         $expected = ['found' => true, 'response' => null];
         $this->assertArraysAreEqual( $expected, $this->repository->findInGeneralArgs( 'arg' ) );
+    }
+
+    public function testThrowsErrorWhenBindClassNotImplementsInterface(): void {
+        $class = ClassWithoutConstructor::class;
+        $interface = BindInterface::class;
+
+        $this->expectException( RepositoryError::class );
+        $this->expectExceptionMessageIs( sprintf( 'Classe "%s" não implementa a interface "%s".', $class, $interface ) );
+
+        $this->repository->setInBindings( $interface, $class );
     }
 }

@@ -125,4 +125,46 @@ MagicHouseKeeper::removeGeneralArg( 'argOne' );
 | void | padrão | nada é retornado |
 | RepositoryError | nome de argumento inválido | erro quando o nome dos argumentos passados não corresponde aos critérios de um nome de variável |
 
+## bind()
+
+Conecta uma classe a uma interface.
+
+### Exemplo de uso
+
+```php
+<?php
+
+use KeilielOliveira\AutoMaid\MagicHouseKeeper;
+use KeilielOliveira\AutoMaid\MagicMaid;
+
+require_once 'vendor/autoload.php';
+require_once 'tests/Stubs/StubClass.php';
+
+interface I {
+}
+
+class A implements I {
+}
+
+MagicHouseKeeper::bind( I::class, A::class );
+MagicMaid::run( function ( I $i ): void {} );
+
+```
+
+### Argumentos
+
+| Nome | Tipo | Sintaxe | Descrição |
+|------|------|--------|-----------|
+| $interface | class-string | 'MyInterface' | interface a ser conectada com a classe |
+| $class | class-string | 'MyClass' | classe que será conectada a interface |
+
+### Retorno
+
+| Tipo | Caso | Descrição |
+|------|------|-----------|
+| void | padrão | nada é retornado |
+| RepositoryError | interface inválida | erro quando a interface passada não é encontrada |
+| RepositoryError | classe inválida | erro quando a classe passada não é encontrada |
+| RepositoryError | classe não implementa interface | erro quando a classe passada não implementa a interface passada |
+
 

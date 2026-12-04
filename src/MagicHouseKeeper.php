@@ -38,4 +38,14 @@ class MagicHouseKeeper {
     public static function removeGeneralArg( string $arg ): void {
         self::getHouseKeeper()->removeGeneralArg( $arg );
     }
+
+    /**
+     * Conecta uma interface a uma classe, que será usada quando o tipo do argumento for essa interface.
+     *
+     * @param class-string $interface
+     * @param class-string $class
+     */
+    public static function bind( string $interface, string $class ): void {
+        self::getHouseKeeper()->bind( $interface, $class );
+    }
 }
