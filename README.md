@@ -2,10 +2,10 @@
 
 **AutoMaid** é uma biblioteca de DI que automatiza o processo de injetar as dependências em construtores de classes e funções. Ela oferece as principais funcionalidades para isso e também serve como um gerenciador de instâncias simples.
 
-> [!AVISO]
+> [!WARNING]
 > Essa biblioteca foi feita com propósitos de aprendizado sobre DI e PHP, como seu autor, não posso garantir sua eficácia em cenário de uso real, assim como não posso garantir sua otimização, esteja avisado.
 
-# Uso rapido
+# Uso rápido
 
 ```php
 <?php
@@ -25,7 +25,7 @@ class B {
 }
 
 class C {
-    public function __construct( int $a, B $b, $c = 'opicional' ) {
+    public function __construct( int $a, B $b, $c = 'opcional' ) {
     }
 
     public function test(): void {

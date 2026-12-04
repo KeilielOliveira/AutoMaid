@@ -72,7 +72,7 @@ use KeilielOliveira\AutoMaid\MagicHouseKeeper;
 
 require_once 'vendor/autoload.php';
 
-// esses argumentos poderão ser usados na criação de qualquer objeto, ou execução de qualque função
+// esses argumentos poderão ser usados na criação de qualquer objeto, ou execução de qualquerfunção
 MagicHouseKeeper::setGeneralArgs( ['argOne' => true] );
 
 ```
@@ -103,7 +103,7 @@ use KeilielOliveira\AutoMaid\MagicHouseKeeper;
 
 require_once 'vendor/autoload.php';
 
-// esses argumentos poderão ser usados na criação de qualquer objeto, ou execução de qualque função
+// esses argumentos poderão ser usados na criação de qualquer objeto, ou execução de qualquerfunção
 MagicHouseKeeper::setGeneralArgs( ['argOne' => true] );
 
 // argumento removido

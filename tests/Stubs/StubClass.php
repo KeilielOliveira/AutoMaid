@@ -10,21 +10,21 @@ class ClassWithEmptyConstructor {
     }
 }
 
-class ClassWithOptionalConstructorParameters {
+class ClassWithOptionalConstructorArgs {
     // @phpstan-ignore-next-line ( ignorando erro de parâmetro não usado )
     public function __construct( int $a = 10 ) {
     }
 }
 
-class ClassWithConstructorParameters {
+class ClassWithConstructorArgs {
     // @phpstan-ignore-next-line ( ignorando erro de parâmetro não usado )
     public function __construct( int $a, $b ) {
     }
 }
 
-class ClassWithObjectsConstructorParameters {
+class ClassWithObjectsConstructorArgs {
     // @phpstan-ignore-next-line ( ignorando erro de parâmetro não usado )
-    public function __construct( ClassWithoutConstructor $a, ClassWithEmptyConstructor $b, ClassWithOptionalConstructorParameters $c, ClassWithConstructorParameters $d ) {
+    public function __construct( ClassWithoutConstructor $a, ClassWithEmptyConstructor $b, ClassWithOptionalConstructorArgs $c, ClassWithConstructorArgs $d ) {
     }
 }
 

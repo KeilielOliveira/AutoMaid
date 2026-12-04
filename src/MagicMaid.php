@@ -15,7 +15,7 @@ class MagicMaid {
      * Defini um conjunto de argumentos usados na criação do próximo objeto ou execução da próxima função
      * Aplicavel somente ao primeiro nível, sem persistencia.
      *
-     * @param mixed[] $args
+     * @param array<non-empty-string, mixed> $args
      */
     public static function use( array $args ): self {
         self::getMaid()->use( $args );
@@ -46,7 +46,7 @@ class MagicMaid {
      * @return T
      */
     public static function new( string $class ): object {
-        return self::getMaid()->get( $class );
+        return self::getMaid()->new( $class );
     }
 
     /**

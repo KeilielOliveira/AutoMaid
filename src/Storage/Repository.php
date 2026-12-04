@@ -7,7 +7,7 @@ namespace KeilielOliveira\AutoMaid\Storage;
 use KeilielOliveira\AutoMaid\Errors\RepositoryError;
 
 class Repository {
-    /** @var array<string, array<non-empty-string, mixed>> */
+    /** @var array<non-empty-string, array<non-empty-string, mixed>> */
     private array $defaultArgsTo = [];
 
     /** @var array<non-empty-string, mixed> */
@@ -20,51 +20,72 @@ class Repository {
      * @param mixed[] $args
      */
     public function setDefaultArgsTo( string $classOrFunction, array $args ): void {
-        $this->hasClassOrFunction( $classOrFunction );
-        $args = $this->validateArgs( $args );
+        $this->validateClassOrFunctionName( $classOrFunction );
 
+        foreach ( $args as $argName => $arg ) {
+            $this->validateArgName( (string) $argName );
+        }
+
+        // @phpstan-ignore assign.propertyType ( a estrutura é a mesma, mas o PHPStan identifica como outra )
         $this->defaultArgsTo[$classOrFunction] = $args;
     }
 
-    public function findInDefaultArgs( string $class, string $arg ): mixed {
-        $this->hasClassOrFunction( $class );
+    /**
+     * @return array{response?: mixed, found: bool}
+     */
+    public function findInDefaultArgs( string $classOrFunction, string $arg ): array {
+        $this->validateClassOrFunctionName( $classOrFunction );
+        $this->validateArgName( $arg );
 
-        if ( !isset( $this->defaultArgsTo[$class] ) ) {
-            throw new RepositoryError( sprintf( 'Nenhum argumento padrão encontrado para "%s".', $class ) );
+        if ( isset( $this->defaultArgsTo[$classOrFunction] ) ) {
+            $defaultArgs = $this->defaultArgsTo[$classOrFunction];
+
+            if ( array_key_exists( $arg, $defaultArgs ) ) {
+                return [
+                    'response' => $defaultArgs[$arg],
+                    'found' => true,
+                ];
+            }
         }
 
-        if ( !isset( $this->defaultArgsTo[$class][$arg] ) ) {
-            throw new RepositoryError( sprintf( 'Argumento "%s" não encontrado nos argumentos padrão da classe "%s".', $arg, $class ) );
-        }
-
-        return $this->defaultArgsTo[$class][$arg];
+        return [
+            'found' => false,
+        ];
     }
 
     /**
      * @param mixed[] $args
      */
     public function setInGeneralArgs( array $args ): void {
-        $args = $this->validateArgs( $args );
+        foreach ( $args as $argName => $arg ) {
+            $this->validateArgName( (string) $argName );
 
-        $this->generalArgs = array_merge( $this->generalArgs, $args );
+            // @phpstan-ignore assign.propertyType ( a estrutura é a mesma, mas o PHPStan identifica como outra )
+            $this->generalArgs[$argName] = $arg;
+        }
     }
 
-    public function findInGeneralArgs( string $name ): mixed {
-        $name = trim( $name );
-        $this->isValidName( $name );
+    /**
+     * @return array{response?: mixed, found: bool}
+     */
+    public function findInGeneralArgs( string $arg ): array {
+        $this->validateArgName( $arg );
 
-        if ( !isset( $this->generalArgs[$name] ) ) {
-            throw new RepositoryError( sprintf( 'Argumento "%s" não encontrado nos argumentos gerais.', $name ) );
+        if ( array_key_exists( $arg, $this->generalArgs ) ) {
+            return [
+                'response' => $this->generalArgs[$arg],
+                'found' => true,
+            ];
         }
 
-        return $this->generalArgs[$name];
+        return [
+            'found' => false,
+        ];
     }
 
-    public function removeFromGeneralArgs( string $name ): void {
-        $name = trim( $name );
-        $this->isValidName( $name );
-
-        unset( $this->generalArgs[$name] );
+    public function removeFromGeneralArgs( string $arg ): void {
+        $this->validateArgName( $arg );
+        unset( $this->generalArgs[$arg] );
     }
 
     public function setInstance( object $object ): void {
@@ -76,55 +97,51 @@ class Repository {
      *
      * @param class-string<T> $class
      *
-     * @return T
+     * @return array{response?: T, found: bool}
      */
-    public function getInstance( string $class ): object {
-        $this->hasClassOrFunction( $class );
+    public function getInstance( string $class ): array {
+        // @phpstan-ignore method.alreadyNarrowedType ( class-string<T> é somente o esperado, a validação é feita aqui )
+        $this->validateClassOrFunctionName( $class );
 
-        if ( !isset( $this->builtInstances[$class] ) ) {
-            throw new RepositoryError( sprintf( 'Nenhuma instância encontrada para a classe "%s".', $class ) );
+        if ( isset( $this->builtInstances[$class] ) ) {
+            $object = $this->builtInstances[$class];
+
+            // Validação símbolica para o PHPStan
+            if ( !$object instanceof $class ) {
+                throw new RepositoryError( sprintf( 'Objeto salvo em "%s" não é uma instância da classe, mas sim "%s".', $class, $object::class ) );
+            }
+
+            return [
+                'response' => $object,
+                'found' => true,
+            ];
         }
 
-        // @phpstan-ignore return.type ( retorna a instância da classe recebida caso encontrada )
-        return $this->builtInstances[$class];
+        return [
+            'found' => false,
+        ];
     }
 
-    /**
-     * @param class-string $class
-     */
     public function removeFromBuiltInstances( string $class ): void {
-        $this->hasClassOrFunction( $class );
-
+        $this->validateClassOrFunctionName( $class );
         unset( $this->builtInstances[$class] );
     }
 
-    private function hasClassOrFunction( string $classOrFunction ): void {
+    /**
+     * @phpstan-assert class-string|non-empty-string $classOrFunction
+     */
+    private function validateClassOrFunctionName( string $classOrFunction ): void {
         if ( !class_exists( $classOrFunction ) && !function_exists( $classOrFunction ) ) {
             throw new RepositoryError( sprintf( 'Classe ou função "%s" não encontrada.', $classOrFunction ) );
         }
     }
 
     /**
-     * @param mixed[] $args
-     *
-     * @return array<non-empty-string, mixed>
+     * @phpstan-assert non-empty-string $argName
      */
-    private function validateArgs( array $args ): array {
-        foreach ( $args as $key => $value ) {
-            $this->isValidName( $key );
-
-            $args[trim( $key )] = $value;
-        }
-
-        return $args;
-    }
-
-    /**
-     * @phpstan-assert non-empty-string $name
-     */
-    private function isValidName( mixed $name ): void {
-        if ( !is_string( $name ) || !preg_match( '/^[a-zA-Z][a-zA-Z0-9_]*$/', trim( $name ) ) ) {
-            throw new RepositoryError( sprintf( 'Nome de argumento invalido "%s".', is_string( $name ) ? trim( $name ) : var_export( $name, true ) ) );
+    private function validateArgName( string $argName ): void {
+        if ( !preg_match( '/^[a-zA-Z][a-zA-Z0-9_]*$/', $argName ) ) {
+            throw new RepositoryError( sprintf( 'Nome de argumento inválido "%s".', $argName ) );
         }
     }
 }

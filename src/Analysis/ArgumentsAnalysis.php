@@ -17,13 +17,13 @@ class ArgumentsAnalysis {
             $reflection = new \ReflectionFunction( $classOrFunction );
         }
 
-        $args = $this->getConstructorArgs( $reflection );
+        $args = $this->getArgs( $reflection );
 
         if ( empty( $args ) ) {
             return $args;
         }
 
-        return $this->buildSchema( $args );
+        return $this->buildArgsSchema( $args );
     }
 
     /**
@@ -31,7 +31,7 @@ class ArgumentsAnalysis {
      *
      * @return \ReflectionParameter[]
      */
-    private function getConstructorArgs( \ReflectionClass|\ReflectionFunction $reflection ): array {
+    private function getArgs( \ReflectionClass|\ReflectionFunction $reflection ): array {
         if ( $reflection instanceof \ReflectionClass ) {
             $constructor = $reflection->getConstructor();
 
@@ -46,7 +46,7 @@ class ArgumentsAnalysis {
      *
      * @return ArgSchema[]
      */
-    private function buildSchema( array $args ): array {
+    private function buildArgsSchema( array $args ): array {
         $schema = [];
 
         foreach ( $args as $arg ) {

@@ -12,7 +12,7 @@ Existem alguns erros que não serão listados na seção abaixo por fazerem part
 
 ## Ordem de busca dos argumentos
 
-Os argumentos sempre serão buscados em uma ordem específica, sendo esta: **Argumentos passados utilizando o método utilize() da classe Maid**, **Argumentos padrão definidos para a classe com setDefaultArgsTo()**, **instâncias salvas**, **auto-resolução do argumento** e por fim **argumentos de uso geral definidos com setGeneralArgs**.
+Os argumentos sempre serão buscados em uma ordem específica, sendo esta: **Argumentos passados utilizando o método use() da classe Maid**, **Argumentos padrão definidos para a classe com setDefaultArgsTo()**, **instâncias salvas**, **auto-resolução do argumento** e por fim **argumentos de uso geral definidos com setGeneralArgs**.
 
 A auto-resolução é um complemento da busca de instâncias salvas, em casos onde o argumento requerido é um objeto, e não foi possível encontrar uma instância dele nos passos anteriores. A auto-resolução tenta recursivamente criar esse objeto, e somente caso não consiga, faz a última tentativa em argumentos gerais.
 
@@ -20,7 +20,7 @@ A auto-resolução é um complemento da busca de instâncias salvas, em casos on
 
 ## use()
 
-Define um conjunto de argumentos que poderá ser usado na criação do objeto ou execução da função atual, sendo acessível somente ao objeto sendo criado ou função sendo executada. Este método não possui validações com relação ao seu conteúdo, ele simplesmente define os argumentos, se duas ou mais chamadas seguidas forem passadas, a última irá sobrescrever todas as outras. Os argumentos passados serão acesíveis somente ao primeiro nível de DI, ou seja, eles não estarão disponíveis para as dependências da classe sendo instanciada.
+Define um conjunto de argumentos que poderá ser usado na criação do objeto ou execução da função atual, sendo acessível somente ao objeto sendo criado ou função sendo executada. Este método não possui validações com relação ao seu conteúdo, ele simplesmente define os argumentos, se duas ou mais chamadas seguidas forem passadas, a última irá sobrescrever todas as outras. Os argumentos passados serão acessíveis somente ao primeiro nível de DI, ou seja, eles não estarão disponíveis para as dependências da classe sendo instanciada.
 
 ### Exemplo de uso
 
@@ -84,7 +84,7 @@ MagicMaid::get( 'MyClass' );
 |------|------|-----------|
 | object | padrão | retorno padrão, objeto da classe recebida |
 | MaidError | classe inválida | erro quando o nome da classe recebida é inválida |
-| MaidError | argumento não encontrado | erro quando um argumento não opcional requerido pelo construtor da classe ou função não é encontrado |
+| HouseKeeperError | argumento não encontrado | erro quando um argumento não opcional requerido pelo construtor da classe ou função não é encontrado |
 | MaidError | tipo de argumento inválido | erro quando o tipo do argumento encontrado não é o mesmo do tipo esperado |
 
 ## new()
@@ -122,7 +122,7 @@ MagicMaid::new( 'MyClass' );
 |------|------|-----------|
 | object | padrão | retorno padrão, objeto da classe recebida |
 | MaidError | classe inválida | erro quando o nome da classe recebida é inválida |
-| MaidError | argumento não encontrado | erro quando um argumento não opcional requerido pelo construtor da classe ou função não é encontrado |
+| HouseKeeperError | argumento não encontrado | erro quando um argumento não opcional requerido pelo construtor da classe ou função não é encontrado |
 | MaidError | tipo de argumento inválido | erro quando o tipo do argumento encontrado não é o mesmo do tipo esperado |
 
 ## run()
@@ -157,7 +157,7 @@ MagicMaid::run( function ( string $argOne ): void {} );
 |------|------|-----------|
 | object | padrão | resultado da função |
 | MaidError | função inválida | erro quando o nome da função recebida é inválida |
-| MaidError | argumento não encontrado | erro quando um argumento não opcional requerido pelo construtor da classe ou função não é encontrado |
+| HouseKeeperError | argumento não encontrado | erro quando um argumento não opcional requerido pelo construtor da classe ou função não é encontrado |
 | MaidError | tipo de argumento inválido | erro quando o tipo do argumento encontrado não é o mesmo do tipo esperado |
 
 

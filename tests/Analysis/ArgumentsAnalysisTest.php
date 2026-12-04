@@ -26,7 +26,7 @@ final class ArgumentsAnalysisTest extends TestCase {
     }
 
     public function testIsReturningConstructorArgumentsSchema(): void {
-        $returned = $this->analyzer->analyze( ClassWithConstructorParameters::class );
+        $returned = $this->analyzer->analyze( ClassWithConstructorArgs::class );
         $expected = [
             new ArgSchema( 'a', ['int'], false ),
             new ArgSchema( 'b', ['mixed'], false ),

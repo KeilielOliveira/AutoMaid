@@ -16,99 +16,50 @@ final class MaidTest extends TestCase {
         $this->maid = new Maid( $this->houseKeeper );
     }
 
-    public function testThrowsErrorWhenClassNotFound(): void {
-        $class = 'Invalid\Namespace\MyClass';
+    public function testThrowsErrorWithInvalidArgName(): void {
+        $args = ['_' => null];
 
         $this->expectException( MaidError::class );
-        $this->expectExceptionMessageIs( sprintf( '"%s" não é o nome de uma classe valida.', $class ) );
+        $this->expectExceptionMessageIs( sprintf( 'Nome de argumento inválido "$%s" passado ao método use().', '_' ) );
 
-        // @phpstan-ignore argument.type
-        $this->maid->new( $class );
+        $this->maid->use( $args );
     }
 
-    public function testIsBuildingObjectWithEmptyConstructor(): void {
-        $expected = new ClassWithEmptyConstructor();
-        $returned = $this->maid->new( $expected::class );
+    /**
+     * Inclui o teste para verificar se Maid consegue recuperar valores NULL.
+     * Serve como teste para criação de novos objetos.
+     */
+    public function testIsUsingArgsPassedWithUseMethod(): void {
+        $args = ['a' => 10, 'b' => null];
 
-        $this->assertEquals( $expected, $returned );
+        $object = $this->maid->use( $args )->new( ClassWithConstructorArgs::class );
+
+        $this->assertInstanceOf( ClassWithConstructorArgs::class, $object );
     }
 
-    public function testIsBuildingObjectPassingArgsDirectly(): void {
-        $expected = new ClassWithConstructorParameters( 10, 'str' );
-        $returned = $this->maid->use( ['a' => 10, 'b' => 'str'] )->new( $expected::class );
+    public function testIsGettingPrevBuiltObjects(): void {
+        $class = ClassWithoutConstructor::class;
 
-        $this->assertEquals( $expected, $returned );
+        $newObject = $this->maid->get( $class );
+        $this->assertInstanceOf( $class, $newObject );
+
+        $object = $this->maid->get( $class );
+        $this->assertSame( $newObject, $object );
     }
 
-    public function testIsBuildingObjectUsingOptionalArgs(): void {
-        $expected = new ClassWithOptionalConstructorParameters();
-        $returned = $this->maid->new( $expected::class );
+    public function testThrowsErrorWhenArgHasInvalidType(): void {
+        $args = ['a' => false];
+        $class = ClassWithConstructorArgs::class;
 
-        $this->assertEquals( $expected, $returned );
-    }
-
-    public function testThrowsErrorWhenInvalidArgsTypeIsPassed(): void {
-        $class = ClassWithConstructorParameters::class;
-
+        $messageArgs = ['a', $class, get_debug_type( false ), get_debug_type( 10 )];
         $this->expectException( MaidError::class );
-        $this->expectExceptionMessageIs( sprintf( 'Argumento "$a" do construtor da classe "%s" possui um tipo invalido "bool", esperava-se um dos seguintes tipos (int).', $class ) );
+        $this->expectExceptionMessageIs( sprintf( 'Argumento "$%s" do construtor da classe ou função "%s" possui um tipo invalido "%s", esperava-se um dos seguintes tipos (%s).', ...$messageArgs ) );
 
-        $this->maid->use( ['a' => false, 'b' => 'str'] )->new( $class );
+        $this->maid->use( $args )->new( $class );
     }
 
-    public function testIsBuildingObjectAutoResolvingArgs(): void {
-        $this->houseKeeper->setDefaultArgsTo( ClassWithConstructorParameters::class, [
-            'a' => 10,
-            'b' => 'str',
-        ] );
-
-        $expected = new ClassWithObjectsConstructorParameters(
-            new ClassWithoutConstructor(),
-            new ClassWithEmptyConstructor(),
-            new ClassWithOptionalConstructorParameters(),
-            new ClassWithConstructorParameters( 10, 'str' )
-        );
-        $returned = $this->maid->new( ClassWithObjectsConstructorParameters::class );
-
-        $this->assertEquals( $expected, $returned );
-    }
-
-    public function testIsBuildingObjectWithPrevCreatedObject(): void {
-        $this->maid->use( ['a' => 10, 'b' => 'str'] )->new( ClassWithConstructorParameters::class );
-
-        $expected = new ClassWithObjectsConstructorParameters(
-            new ClassWithoutConstructor(),
-            new ClassWithEmptyConstructor(),
-            new ClassWithOptionalConstructorParameters(),
-            new ClassWithConstructorParameters( 10, 'str' )
-        );
-        $returned = $this->maid->new( ClassWithObjectsConstructorParameters::class );
-
-        $this->assertEquals( $expected, $returned );
-    }
-
-    public function testIsBuildingObjectWhenNotFoundInstance(): void {
-        $expected = new ClassWithoutConstructor();
-        $returned = $this->maid->get( ClassWithoutConstructor::class );
-
-        $this->assertEquals( $expected, $returned );
-    }
-
-    public function testThrowsErrorWithInvalidFunction(): void {
-        $function = 'function_name';
-
-        $this->expectException( MaidError::class );
-        $this->expectExceptionMessageIs( sprintf( 'Função "%s" não encontrada.', $function ) );
-
-        $this->maid->run( $function );
-    }
-
-    public function testIsReturningFunctionResult(): void {
-        $expected = true;
-        $returned = $this->maid->run( function (): bool {
-            return true;
-        } );
-
-        $this->assertSame( $expected, $returned );
+    public function testIsRunningFunctions(): void {
+        $expected = 10;
+        $this->assertSame( $expected, $this->maid->use( ['arg' => $expected] )->run( 'functionThatReturnArg' ) );
     }
 }

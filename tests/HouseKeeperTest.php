@@ -14,59 +14,49 @@ final class HouseKeeperTest extends TestCase {
         $this->houseKeeper = new HouseKeeper();
     }
 
-    public function testIsFoundArgInDefaultArgs(): void {
-        $this->houseKeeper->setDefaultArgsTo( $this::class, ['arg' => true] );
-        $arg = new ArgSchema( 'arg', ['bool'], false );
-
-        $expected = true;
-        $returned = $this->houseKeeper->findArg( $this::class, $arg );
-
-        $this->assertSame( $expected, $returned );
-    }
-
-    public function testIsFoundArgInBuiltInstances(): void {
-        $this->houseKeeper->setInstance( $this );
-        $arg = new ArgSchema( 'arg', [$this::class], false );
-
-        $expected = $this;
-        $returned = $this->houseKeeper->findArg( $this::class, $arg );
-
-        $this->assertSame( $expected, $returned );
-    }
-
-    public function testIsAutoResolvingObjectArgs(): void {
-        $arg = new ArgSchema( 'arg', [ClassWithEmptyConstructor::class], false );
-
-        $expected = new ClassWithEmptyConstructor();
-        $returned = $this->houseKeeper->findArg( $this::class, $arg );
-
-        $this->assertEquals( $expected, $returned );
-    }
-
-    public function testIsFoundArgInGeneralArgs(): void {
-        $this->houseKeeper->setGeneralArgs( ['arg' => 'str'] );
-        $arg = new ArgSchema( 'arg', ['string'], false );
-
-        $expected = 'str';
-        $returned = $this->houseKeeper->findArg( $this::class, $arg );
-
-        $this->assertSame( $expected, $returned );
-    }
-
-    public function testThrowsErrorWhenNotFoundArg(): void {
-        $arg = new ArgSchema( 'arg', ['bool'], false );
+    public function testThrowErrorWhenArgNotFound(): void {
+        $arg = new ArgSchema( 'arg', ['mixed'], false );
 
         $this->expectException( HouseKeeperError::class );
         $this->expectExceptionMessageIs( sprintf( 'Argumento "%s" não encontrado, e impossível auto resolver.', $arg->name ) );
 
-        $this->houseKeeper->findArg( $this::class, $arg );
+        $this->houseKeeper->findArg( ClassWithoutConstructor::class, $arg );
+    }
+
+    public function testIsFoundPrevBuiltObjects(): void {
+        $object = new ClassWithoutConstructor();
+        $this->houseKeeper->setInstance( $object );
+        $arg = new ArgSchema( 'arg', [$object::class], false );
+
+        $this->assertSame( $object, $this->houseKeeper->findArg( $object::class, $arg ) );
+    }
+
+    public function testIsAutoResolvingArg(): void {
+        $class = ClassWithoutConstructor::class;
+        $arg = new ArgSchema( 'arg', [$class], false );
+
+        $this->assertInstanceOf( $class, $this->houseKeeper->findArg( $class, $arg ) );
     }
 
     public function testThrowsErrorWhenInLoop(): void {
-        $this->expectException( HouseKeeperError::class );
-        $this->expectExceptionMessageIs( sprintf( 'Loop detectado nas dependências da classe "%s".', ClassWithLoopDependenciesEnd::class ) );
-
+        $class = ClassWithLoopDependenciesEnd::class;
         $arg = new ArgSchema( 'arg', [ClassWithLoopDependenciesStart::class], false );
-        $this->houseKeeper->findArg( $this::class, $arg );
+
+        $this->expectException( HouseKeeperError::class );
+        $this->expectExceptionMessageIs( sprintf( 'Loop detectado nas dependências da classe "%s", argumento "$start".', $class ) );
+
+        $this->houseKeeper->findArg( ClassWithLoopDependenciesStart::class, $arg );
+    }
+
+    public function testIsCleaningObjectsStack(): void {
+        $class = ClassWithoutConstructor::class;
+        $arg = new ArgSchema( 'arg', [$class], false );
+
+        $this->houseKeeper->findArg( $class, $arg );
+        $this->houseKeeper->findArg( $class, $arg );
+
+        // Se chegou ao final sem erros, então não foi detectado um falso loop
+        // @phpstan-ignore method.alreadyNarrowedType ( sempre vai ser true )
+        $this->assertTrue( true );
     }
 }

@@ -14,6 +14,7 @@ class MagicHouseKeeper {
     /**
      * Define um conjunto de argumentos padrão para a função ou classe passada.
      *
+     * @param non-empty-string               $classOrFunction
      * @param array<non-empty-string, mixed> $args
      */
     public static function setDefaultArgsTo( string $classOrFunction, array $args ): void {
@@ -31,8 +32,10 @@ class MagicHouseKeeper {
 
     /**
      * Remove um argumento geral especificado.
+     *
+     * @param non-empty-string $arg
      */
-    public static function removeGeneralArg( string $name ): void {
-        self::getHouseKeeper()->removeGeneralArg( $name );
+    public static function removeGeneralArg( string $arg ): void {
+        self::getHouseKeeper()->removeGeneralArg( $arg );
     }
 }

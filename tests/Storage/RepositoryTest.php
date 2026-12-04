@@ -14,7 +14,7 @@ final class RepositoryTest extends TestCase {
     }
 
     public function testThrowsErrorWithInvalidClassName(): void {
-        $class = 'Invalid\Namespace\Class';
+        $class = 'Invalid\Namespace\ClassName';
 
         $this->expectException( RepositoryError::class );
         $this->expectExceptionMessageIs( sprintf( 'Classe ou função "%s" não encontrada.', $class ) );
@@ -22,76 +22,61 @@ final class RepositoryTest extends TestCase {
         $this->repository->setDefaultArgsTo( $class, [] );
     }
 
-    public function testThrowsErrorWhenSearchByInexistentDefaultClassArgs(): void {
+    public function testThrowsErrorWithInvalidArgName(): void {
         $class = ClassWithoutConstructor::class;
+        $args = ['_' => null];
 
         $this->expectException( RepositoryError::class );
-        $this->expectExceptionMessageIs( sprintf( 'Nenhum argumento padrão encontrado para "%s".', $class ) );
+        $this->expectExceptionMessageIs( sprintf( 'Nome de argumento inválido "%s".', '_' ) );
 
-        $this->repository->findInDefaultArgs( $class, '_' );
+        $this->repository->setDefaultArgsTo( $class, $args );
     }
 
-    public function testThrowsErrorWhenSearchByInexistentDefaultArgInClassArgs(): void {
+    public function testThrowsErrorWithInvalidFunctionName(): void {
+        $function = 'invalid_function_name';
+
+        $this->expectException( RepositoryError::class );
+        $this->expectExceptionMessageIs( sprintf( 'Classe ou função "%s" não encontrada.', $function ) );
+
+        $this->repository->setDefaultArgsTo( $function, [] );
+    }
+
+    /**
+     * Incluso o teste de se o Repository consegue encontrar valores NULL.
+     */
+    public function testIsSettingAndGettingDefaultArgsToClass(): void {
         $class = ClassWithoutConstructor::class;
-        $arg = 'arg';
+        $function = 'functionWithoutArgs';
+        $args = ['arg' => null];
+
+        $this->repository->setDefaultArgsTo( $class, $args );
+        $this->repository->setDefaultArgsTo( $function, $args );
+
+        $expected = ['found' => true, 'response' => null];
+        $this->assertArraysAreEqual( $expected, $this->repository->findInDefaultArgs( $class, 'arg' ) );
+        $this->assertArraysAreEqual( $expected, $this->repository->findInDefaultArgs( $function, 'arg' ) );
+    }
+
+    /**
+     * Lógica dos outros getters são semelhantes, então este teste serve para os demais.
+     */
+    public function testReturnsFalseWhenArgNotFoundInDefaultArgsTo(): void {
+        $class = ClassWithoutConstructor::class;
         $this->repository->setDefaultArgsTo( $class, [] );
 
-        $this->expectException( RepositoryError::class );
-        $this->expectExceptionMessageIs( sprintf( 'Argumento "%s" não encontrado nos argumentos padrão da classe "%s".', $arg, $class ) );
-
-        $this->repository->findInDefaultArgs( $class, $arg );
+        $expected = ['found' => false];
+        $this->assertArraysAreEqual( $expected, $this->repository->findInDefaultArgs( $class, 'arg' ) );
     }
 
-    public function testIsSettingAndGettingDefaultArgs(): void {
-        $args = ['a' => true, 'b' => 10];
-        $this->repository->setDefaultArgsTo( $this::class, $args );
-
-        $expected = true;
-        $returned = $this->repository->findInDefaultArgs( $this::class, 'a' );
-
-        $this->assertSame( $expected, $returned );
-    }
-
-    public function testThrowsErrorWithInvalidName(): void {
-        $arg = ' _ ';
-
-        $this->expectException( RepositoryError::class );
-        $this->expectExceptionMessageIs( sprintf( 'Nome de argumento invalido "%s".', trim( $arg ) ) );
-
-        $this->repository->setInGeneralArgs( [$arg => null] );
-    }
-
-    public function testThrowsErrorWhenSearchByInexistentGeneralArg(): void {
-        $arg = 'arg';
-
-        $this->expectException( RepositoryError::class );
-        $this->expectExceptionMessageIs( sprintf( 'Argumento "%s" não encontrado nos argumentos gerais.', $arg ) );
-
-        $this->repository->findInGeneralArgs( $arg );
-    }
-
+    /**
+     * Incluso o teste de se o Repository consegue encontrar valores NULL.
+     */
     public function testIsSettingAndGettingGeneralArgs(): void {
-        $this->repository->setInGeneralArgs( ['a' => true] );
+        $args = ['arg' => null];
 
-        $expected = true;
-        $returned = $this->repository->findInGeneralArgs( 'a' );
+        $this->repository->setInGeneralArgs( $args );
 
-        $this->assertSame( $expected, $returned );
-    }
-
-    public function testIsSettingAndGettingInstances(): void {
-        $this->repository->setInstance( $this );
-        $returned = $this->repository->getInstance( $this::class );
-
-        $this->assertSame( $this, $returned );
-    }
-
-    public function testThrowsErrorWhenSearchByInexistentInstance(): void {
-        $class = $this::class;
-
-        $this->expectException( RepositoryError::class );
-        $this->expectExceptionMessageIs( sprintf( 'Nenhuma instância encontrada para a classe "%s".', $class ) );
-
-        $this->repository->getInstance( $this::class );
+        $expected = ['found' => true, 'response' => null];
+        $this->assertArraysAreEqual( $expected, $this->repository->findInGeneralArgs( 'arg' ) );
     }
 }

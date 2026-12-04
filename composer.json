@@ -1,23 +1,44 @@
 {
     "name": "keiliel-oliveira/auto-maid",
     "type": "library",
-    "require-dev": {
-        "phpstan/phpstan": "2.3.x-dev",
-        "phpunit/phpunit": "13.5.x-dev",
-        "friendsofphp/php-cs-fixer": "dev-master"
-    },
+    "description": "Biblioteca simples de injeção de dependências para PHP, criada para fins de aprendizado.",
     "license": "MIT",
-    "autoload": {
-        "psr-4": {
-            "KeilielOliveira\\AutoMaid\\": "src/"
-        }
-    },
+    "keywords": [
+        "dependency-injection",
+        "di",
+        "autowiring"
+    ],
     "authors": [
         {
             "name": "KeilielOliveira",
             "email": "keilieloliveira@protonmail.com"
         }
     ],
-    "minimum-stability": "dev",
-    "require": {}
+    "autoload": {
+        "psr-4": {
+            "KeilielOliveira\\AutoMaid\\": "src/"
+        }
+    },
+    "require": {
+        "php": "^8.4"
+    },
+    "require-dev": {
+        "phpstan/phpstan": "^2.3",
+        "phpunit/phpunit": "^13.4",
+        "friendsofphp/php-cs-fixer": "^3.95"
+    },
+    "config": {
+        "sort-package": true
+    },
+    "scripts": {
+        "test": "phpunit",
+        "analyse": "phpstan analyse",
+        "format": "php-cs-fixer fix",
+        "format:check": "php-cs-fixer check --diff",
+        "check": [
+            "@format:check",
+            "@analyse",
+            "@test"
+        ]
+    }
 }

@@ -12,8 +12,8 @@ use KeilielOliveira\AutoMaid\ValueObject\ArgSchema;
 class Maid {
     private ArgumentsAnalysis $analyzer;
 
-    /** @var mixed[] */
-    private array $args;
+    /** @var array<non-empty-string, mixed> */
+    private array $args = [];
 
     /**
      * @param HouseKeeper $houseKeeper instância do HouseKeeper usada por essa instância da Maid
@@ -26,9 +26,12 @@ class Maid {
      * Defini um conjunto de argumentos usados na criação do próximo objeto ou execução da próxima função
      * Aplicavel somente ao primeiro nível, sem persistencia.
      *
-     * @param mixed[] $args
+     * @param array<non-empty-string, mixed> $args argumentos que serão usados
      */
     public function use( array $args ): self {
+        foreach ( $args as $argName => $arg ) {
+            $this->validateArgName( (string) $argName );
+        }
         $this->args = $args;
 
         return $this;
@@ -45,12 +48,13 @@ class Maid {
      */
     public function get( string $class ): object {
         $this->validateClass( $class );
+        $response = $this->houseKeeper->getInstance( $class );
 
-        try {
-            return $this->houseKeeper->getInstance( $class );
-        } catch ( \Throwable $e ) {
-            return $this->new( $class );
+        if ( $response['found'] && isset( $response['response'] ) ) {
+            return $response['response'];
         }
+
+        return $this->new( $class );
     }
 
     /**
@@ -105,16 +109,17 @@ class Maid {
     }
 
     /**
-     * @param ArgSchema[] $schemas
+     * @param non-empty-string|\Closure $classOrFunction
+     * @param ArgSchema[]               $schemas
      *
      * @return mixed[]
      */
     private function getArgs( string|\Closure $classOrFunction, array $schemas ): array {
-        $classOrFunction = is_callable( $classOrFunction ) ? 'Closure' : $classOrFunction;
+        $classOrFunction = $classOrFunction instanceof \Closure ? 'Closure' : $classOrFunction;
         $args = [];
 
         foreach ( $schemas as $schema ) {
-            if ( isset( $this->args[$schema->name] ) ) {
+            if ( array_key_exists( $schema->name, $this->args ) ) {
                 $arg = $this->args[$schema->name];
             } else {
                 try {
@@ -128,15 +133,34 @@ class Maid {
                 }
             }
 
-            if ( !in_array( get_debug_type( $arg ), $schema->type ) && !in_array( 'mixed', $schema->type ) ) {
-                $messageArgs = [$schema->name, $classOrFunction, get_debug_type( $arg ), implode( '|', $schema->type )];
-
-                throw new MaidError( sprintf( 'Argumento "$%s" do construtor da classe "%s" possui um tipo invalido "%s", esperava-se um dos seguintes tipos (%s).', ...$messageArgs ) );
-            }
-
+            $this->validateArgType( $classOrFunction, $arg, $schema );
             $args[$schema->name] = $arg;
         }
 
         return $args;
+    }
+
+    private function validateArgType( string $classOrFunction, mixed $arg, ArgSchema $schema ): void {
+        if ( !in_array( 'mixed', $schema->type ) ) {
+            foreach ( $schema->type as $type ) {
+                if ( class_exists( $type ) && $arg instanceof $type ) {
+                    return;
+                }
+
+                if ( get_debug_type( $arg ) === $type ) {
+                    return;
+                }
+            }
+
+            $messageArgs = [$schema->name, $classOrFunction, get_debug_type( $arg ), implode( '|', $schema->type )];
+
+            throw new MaidError( sprintf( 'Argumento "$%s" do construtor da classe ou função "%s" possui um tipo invalido "%s", esperava-se um dos seguintes tipos (%s).', ...$messageArgs ) );
+        }
+    }
+
+    private function validateArgName( string $arg ): void {
+        if ( !preg_match( '/^[a-zA-Z][a-zA-Z0-9_]*$/', $arg ) ) {
+            throw new MaidError( sprintf( 'Nome de argumento inválido "$%s" passado ao método use().', $arg ) );
+        }
     }
 }
