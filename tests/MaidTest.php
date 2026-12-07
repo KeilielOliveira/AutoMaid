@@ -20,7 +20,7 @@ final class MaidTest extends TestCase {
         $args = ['_' => null];
 
         $this->expectException( MaidError::class );
-        $this->expectExceptionMessageIs( sprintf( 'Nome de argumento inválido "$%s" passado ao método use().', '_' ) );
+        $this->expectExceptionMessageIs( sprintf( 'Nome de argumento inválido "$%s", nomes de argumentos devem seguir o padrão PHP.', '_' ) );
 
         $this->maid->use( $args );
     }
@@ -61,5 +61,23 @@ final class MaidTest extends TestCase {
     public function testIsRunningFunctions(): void {
         $expected = 10;
         $this->assertSame( $expected, $this->maid->use( ['arg' => $expected] )->run( 'functionThatReturnArg' ) );
+    }
+
+    public function testIsAcceptingNullValuesPassedWithUseMethod(): void {
+        $args = ['arg' => null];
+
+        $object = $this->maid->use( $args )->new( ClassWithNullArgType::class );
+
+        $this->assertInstanceOf( ClassWithNullArgType::class, $object );
+    }
+
+    public function testIsGettingObjectsWithBind(): void {
+        $interface = BindInterface::class;
+        $this->houseKeeper->bind( $interface, ClassWithBindInterface::class );
+
+        $object = $this->maid->new( ClassWithBindInterface::class );
+        $newObject = $this->maid->get( $interface );
+
+        $this->assertSame( $object, $newObject );
     }
 }

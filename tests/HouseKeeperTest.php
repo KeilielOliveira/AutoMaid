@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use KeilielOliveira\AutoMaid\Errors\HouseKeeperError;
-use KeilielOliveira\AutoMaid\Errors\RepositoryError;
 use KeilielOliveira\AutoMaid\HouseKeeper;
 use KeilielOliveira\AutoMaid\ValueObject\ArgSchema;
 use PHPUnit\Framework\TestCase;
@@ -19,7 +18,7 @@ final class HouseKeeperTest extends TestCase {
         $arg = new ArgSchema( 'arg', ['mixed'], false );
 
         $this->expectException( HouseKeeperError::class );
-        $this->expectExceptionMessageIs( sprintf( 'Argumento "%s" não encontrado, e impossível auto resolver.', $arg->name ) );
+        $this->expectExceptionMessageIs( sprintf( 'Argumento "%s" da classe ou função "%s" não encontrado, e impossível auto resolver.', $arg->name, ClassWithoutConstructor::class ) );
 
         $this->houseKeeper->findArg( ClassWithoutConstructor::class, $arg );
     }
@@ -36,7 +35,7 @@ final class HouseKeeperTest extends TestCase {
         $class = ClassWithoutConstructor::class;
         $arg = new ArgSchema( 'arg', [$class], false );
 
-        $this->assertInstanceOf( $class, $this->houseKeeper->findArg( $class, $arg ) );
+        $this->assertInstanceOf( $class, $this->houseKeeper->findArg( ClassWithEmptyConstructor::class, $arg ) );
     }
 
     public function testThrowsErrorWhenInLoop(): void {
@@ -46,15 +45,15 @@ final class HouseKeeperTest extends TestCase {
         $this->expectException( HouseKeeperError::class );
         $this->expectExceptionMessageIs( sprintf( 'Loop detectado nas dependências da classe "%s", argumento "$start".', $class ) );
 
-        $this->houseKeeper->findArg( ClassWithLoopDependenciesStart::class, $arg );
+        $this->houseKeeper->findArg( ClassWithoutConstructor::class, $arg );
     }
 
     public function testIsCleaningObjectsStack(): void {
         $class = ClassWithoutConstructor::class;
         $arg = new ArgSchema( 'arg', [$class], false );
 
-        $this->houseKeeper->findArg( $class, $arg );
-        $this->houseKeeper->findArg( $class, $arg );
+        $this->houseKeeper->findArg( ClassWithEmptyConstructor::class, $arg );
+        $this->houseKeeper->findArg( ClassWithEmptyConstructor::class, $arg );
 
         // Se chegou ao final sem erros, então não foi detectado um falso loop
         // @phpstan-ignore method.alreadyNarrowedType ( sempre vai ser true )
@@ -66,16 +65,26 @@ final class HouseKeeperTest extends TestCase {
         $this->houseKeeper->bind( BindInterface::class, $class );
         $arg = new ArgSchema( 'arg', [BindInterface::class], false );
 
-        $object = $this->houseKeeper->findArg( $class, $arg );
+        $object = $this->houseKeeper->findArg( ClassWithoutConstructor::class, $arg );
         $this->assertInstanceOf( $class, $object );
     }
 
     public function testThrowsErrorWithInvalidInterface(): void {
         $interface = ClassWithoutConstructor::class;
 
-        $this->expectException( RepositoryError::class );
+        $this->expectException( HouseKeeperError::class );
         $this->expectExceptionMessageIs( sprintf( 'Interface "%s" não encontrada.', $interface ) );
 
         $this->houseKeeper->bind( $interface, ClassWithoutConstructor::class );
+    }
+
+    public function testThrowsErrorWhenInInterfaceLoop(): void {
+        $arg = new ArgSchema( 'arg', [BindInterface::class], false );
+        $this->houseKeeper->bind( BindInterface::class, ClassWithLoopInterface::class );
+
+        $this->expectException( HouseKeeperError::class );
+        $this->expectExceptionMessageIs( sprintf( 'Loop detectado nas dependências da classe "%s", argumento "$interface".', ClassWithLoopInterface::class ) );
+
+        $this->houseKeeper->findArg( ClassWithoutConstructor::class, $arg );
     }
 }

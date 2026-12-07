@@ -2,12 +2,9 @@
 
 declare(strict_types=1);
 
-namespace KeilielOliveira\AutoMaid\ValueObject;
+namespace KeilielOliveira\AutoMaid;
 
-use KeilielOliveira\AutoMaid\HouseKeeper;
-use KeilielOliveira\AutoMaid\Maid;
-
-class MagicInstances {
+class House {
     private static Maid $maid;
     private static HouseKeeper $houseKeeper;
 

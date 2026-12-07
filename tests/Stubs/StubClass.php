@@ -46,8 +46,20 @@ class ClassWithLoopDependenciesEnd {
     }
 }
 
+class ClassWithNullArgType {
+    // @phpstan-ignore-next-line ( ignorando erro de parâmetro não usado )
+    public function __construct( ?int $arg ) {
+    }
+}
+
 interface BindInterface {
 }
 
 class ClassWithBindInterface implements BindInterface {
+}
+
+class ClassWithLoopInterface implements BindInterface {
+    // @phpstan-ignore-next-line ( ignorando erro de parâmetro não usado )
+    public function __construct( BindInterface $interface ) {
+    }
 }

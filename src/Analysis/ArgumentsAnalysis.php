@@ -53,7 +53,17 @@ class ArgumentsAnalysis {
             $type = $arg->getType();
 
             if ( !$type instanceof \ReflectionUnionType ) {
-                $schema[] = new ArgSchema( $arg->getName(), [$type instanceof \ReflectionNamedType ? $type->getName() : 'mixed'], $arg->isOptional() );
+                if ( $type instanceof \ReflectionNamedType ) {
+                    $types[] = $type->getName();
+
+                    if ( $type->allowsNull() ) {
+                        $types[] = 'null';
+                    }
+                } else {
+                    $types = ['mixed'];
+                }
+
+                $schema[] = new ArgSchema( $arg->getName(), $types, $arg->isOptional() );
 
                 continue;
             }
@@ -62,6 +72,10 @@ class ArgumentsAnalysis {
 
             foreach ( $type->getTypes() as $t ) {
                 $types[] = $t instanceof \ReflectionNamedType ? $t->getName() : 'mixed';
+
+                if ( $t->allowsNull() ) {
+                    $types[] = 'null';
+                }
             }
 
             $schema[] = new ArgSchema( $arg->getName(), $types, $arg->isOptional() );
