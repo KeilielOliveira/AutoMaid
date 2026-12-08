@@ -10,6 +10,15 @@ class ClassWithEmptyConstructor {
     }
 }
 
+interface EmptyInterface {
+}
+
+class ClassThatImplementAllInterfaces implements EmptyInterface {
+}
+
+abstract class EmptyAbstractClass {
+}
+
 class ClassWithOptionalConstructorArgs {
     // @phpstan-ignore-next-line ( ignorando erro de parâmetro não usado )
     public function __construct( int $a = 10 ) {
