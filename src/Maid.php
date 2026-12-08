@@ -198,6 +198,10 @@ class Maid {
                 if ( get_debug_type( $arg ) === $type ) {
                     return;
                 }
+
+                if ( 'float' === get_debug_type( $arg ) && 'int' === $type ) {
+                    return;
+                }
             }
 
             $messageArgs = [$schema->name, $classOrFunction, get_debug_type( $arg ), implode( '|', $schema->type )];

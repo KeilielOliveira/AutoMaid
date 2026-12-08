@@ -79,7 +79,6 @@ class ArgumentsAnalysis {
                 }
             }
 
-            print_r( $types );
             $schema[] = new ArgSchema( $arg->getName(), $types, $arg->isOptional() );
         }
 

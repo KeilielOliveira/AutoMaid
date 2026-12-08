@@ -12,7 +12,7 @@ use KeilielOliveira\AutoMaid\ValueObject\ArgSchema;
  * Gerencia os argumentos definidos, bindings e instâncias criadas
  */
 class HouseKeeper {
-    /** @var array<non-empty-string, mixed> */
+    /** @var array<non-empty-string, array<non-empty-string, mixed>> */
     private array $defaultArgs = [];
 
     /** @var array<non-empty-string, mixed> */
@@ -48,8 +48,9 @@ class HouseKeeper {
 
         foreach ( $args as $argName => $arg ) {
             $this->isValidArgName( $argName );
-            $this->defaultArgs[$argName] = $arg;
         }
+
+        $this->defaultArgs[$classOrFunction] = $args;
     }
 
     /**
@@ -60,6 +61,7 @@ class HouseKeeper {
      *
      * @throws HouseKeeperError quando a classe ou função passada não existe
      * @throws HouseKeeperError quando o nome de um argumento não segue o padrão PHP
+     * @throws HouseKeeperError quando a classe ou função passada não possui argumentos padrão definidos
      * @throws HouseKeeperError quando um argumento não é encontrado
      */
     public function removeDefaultArgsFrom( string $classOrFunction, string ...$args ): void {
@@ -71,15 +73,23 @@ class HouseKeeper {
             throw new HouseKeeperError( sprintf( 'Classe "%s" é abstrata.', $classOrFunction ) );
         }
 
+        if ( !array_key_exists( $classOrFunction, $this->defaultArgs ) ) {
+            throw new HouseKeeperError( sprintf( 'Classe ou função "%s" não possui argumentos padrão definidos.', $classOrFunction ) );
+        }
+
+        $defaultArgs = $this->defaultArgs[$classOrFunction];
+
         foreach ( $args as $argName ) {
             $this->isValidArgName( $argName );
 
-            if ( !array_key_exists( $argName, $this->generalArgs ) ) {
+            if ( !array_key_exists( $argName, $defaultArgs ) ) {
                 throw new HouseKeeperError( sprintf( 'Argumento "$%s" não encontrado dentro dos argumentos padrão da classe ou função "%s".', $argName, $classOrFunction ) );
             }
 
-            unset( $this->generalArgs[$argName] );
+            unset( $defaultArgs[$argName] );
         }
+
+        $this->defaultArgs[$classOrFunction] = $defaultArgs;
     }
 
     /**
@@ -226,10 +236,12 @@ class HouseKeeper {
         $fails = [];
         $this->stack[] = $classOrFunction;
 
-        if ( array_key_exists( $schema->name, $this->defaultArgs ) ) {
-            array_pop( $this->stack );
+        if ( array_key_exists( $classOrFunction, $this->defaultArgs ) ) {
+            if ( array_key_exists( $schema->name, $this->defaultArgs[$classOrFunction] ) ) {
+                array_pop( $this->stack );
 
-            return $this->defaultArgs[$schema->name];
+                return $this->defaultArgs[$classOrFunction][$schema->name];
+            }
         }
 
         foreach ( $schema->type as $type ) {

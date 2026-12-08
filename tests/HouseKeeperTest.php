@@ -96,4 +96,16 @@ final class HouseKeeperTest extends TestCase {
         $object = $this->houseKeeper->findArg( ClassWithoutConstructor::class, $arg );
         $this->assertInstanceOf( $class, $object );
     }
+
+    public function testIsSettingAndGettingDefaultArgs(): void {
+        $this->houseKeeper->setDefaultArgsTo( ClassWithOptionalConstructorArgs::class, ['arg' => 50] );
+        $this->houseKeeper->setGeneralArgs( ['arg' => 25] );
+        $arg = new ArgSchema( 'arg', ['int'], false );
+
+        $defaultArg = $this->houseKeeper->findArg( ClassWithOptionalConstructorArgs::class, $arg );
+        $generalArg = $this->houseKeeper->findArg( ClassWithoutConstructor::class, $arg );
+
+        $this->assertSame( 50, $defaultArg );
+        $this->assertSame( 25, $generalArg );
+    }
 }

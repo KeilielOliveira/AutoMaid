@@ -101,9 +101,10 @@ MagicMaid::get( A::class );
 
 | Tipo | Caso |
 |:-----|:-----|
-| HouseKeeperError | quando a classe passada não é encontrada |
+| HouseKeeperError | quando a classe ou função passada não é encontrada |
 | HouseKeeperError | quando a classe passada é abstrata |
 | HouseKeeperError | quando o nome de um argumento não segue o padrão de nomenclatura de variáveis PHP |
+| HouseKeeperError | quando a classe ou função passada não possui argumentos padrão definidos |
 | HouseKeeperError | quando o argumento não é encontrado nos argumentos padrão daquela classe ou função |
 
 ## setGeneralArgs()
