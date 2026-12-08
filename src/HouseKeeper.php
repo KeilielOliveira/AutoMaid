@@ -34,11 +34,16 @@ class HouseKeeper {
      * @param array<non-empty-string, mixed> $args            os argumentos padrão que serão salvos
      *
      * @throws HouseKeeperError quando a classe ou função passada não existe
+     * @throws HouseKeeperError quando a classe passada é abstrata
      * @throws HouseKeeperError quando o nome de um argumento não segue o padrão PHP
      */
     public function setDefaultArgsTo( string $classOrFunction, array $args ): void {
         if ( !class_exists( $classOrFunction ) && !function_exists( $classOrFunction ) ) {
             throw new HouseKeeperError( sprintf( 'Classe ou função "%s" não encontrada.', $classOrFunction ) );
+        }
+
+        if ( class_exists( $classOrFunction ) && ( new \ReflectionClass( $classOrFunction )->isAbstract() ) ) {
+            throw new HouseKeeperError( sprintf( 'Classe "%s" é abstrata.', $classOrFunction ) );
         }
 
         foreach ( $args as $argName => $arg ) {
@@ -57,9 +62,13 @@ class HouseKeeper {
      * @throws HouseKeeperError quando o nome de um argumento não segue o padrão PHP
      * @throws HouseKeeperError quando um argumento não é encontrado
      */
-    public function removeDefaultArgsOf( string $classOrFunction, string ...$args ): void {
+    public function removeDefaultArgsFrom( string $classOrFunction, string ...$args ): void {
         if ( !class_exists( $classOrFunction ) && !function_exists( $classOrFunction ) ) {
             throw new HouseKeeperError( sprintf( 'Classe ou função "%s" não encontrada.', $classOrFunction ) );
+        }
+
+        if ( class_exists( $classOrFunction ) && ( new \ReflectionClass( $classOrFunction )->isAbstract() ) ) {
+            throw new HouseKeeperError( sprintf( 'Classe "%s" é abstrata.', $classOrFunction ) );
         }
 
         foreach ( $args as $argName ) {
@@ -110,59 +119,64 @@ class HouseKeeper {
     /**
      * Conecta uma interface a uma classe, subsitiuindo o tipo da interface pela classe nos argumentos.
      *
-     * @param class-string $interface
+     * @param class-string $classOrInterface classe abstrata ou interface
      * @param class-string $class
      *
-     * @throws HouseKeeperError quando a interface passada não existe
+     * @throws HouseKeeperError quando a classe abstrata interface passada não existe
+     * @throws HouseKeeperError quando a classe abstrata passada não é uma classe abstrata
      * @throws HouseKeeperError quando a classe passada não existe
-     * @throws HouseKeeperError quando a classe passada não implementa a interface passada
+     * @throws HouseKeeperError quando a classe passada não implementa a interface ou extende a classe abstrata
      */
-    public function bind( string $interface, string $class ): void {
-        if ( !interface_exists( $interface ) ) {
-            throw new HouseKeeperError( sprintf( 'Interface "%s" não encontrada.', $interface ) );
+    public function bind( string $classOrInterface, string $class ): void {
+        if ( !interface_exists( $classOrInterface ) && !class_exists( $classOrInterface ) ) {
+            throw new HouseKeeperError( sprintf( 'Classe abstrata ou interface "%s" não encontrada.', $classOrInterface ) );
+        }
+
+        if ( class_exists( $classOrInterface ) && !( new \ReflectionClass( $classOrInterface )->isAbstract() ) ) {
+            throw new HouseKeeperError( sprintf( 'Classe "%s" não é abstrata.', $classOrInterface ) );
         }
 
         if ( !class_exists( $class ) ) {
             throw new HouseKeeperError( sprintf( 'Classe "%s" não encontrada.', $class ) );
         }
 
-        if ( !in_array( $interface, class_implements( $class ) ) ) {
-            throw new HouseKeeperError( sprintf( 'Classe "%s" não implementa a interface "%s".', $class, $interface ) );
+        if ( !in_array( $classOrInterface, class_implements( $class ) ) && !is_subclass_of( $class, $classOrInterface ) ) {
+            throw new HouseKeeperError( sprintf( 'Classe "%s" não implementa ou extende a interface ou classe abstrata "%s".', $class, $classOrInterface ) );
         }
 
-        $this->bindings[$interface] = $class;
+        $this->bindings[$classOrInterface] = $class;
     }
 
     /**
      * @internal
      *
-     * @param class-string $interface
+     * @param class-string $classOrInterface
      */
-    public function hasBind( string $interface ): bool {
-        if ( !interface_exists( $interface ) ) {
-            throw new HouseKeeperError( sprintf( 'Interface "%s" não encontrada.', $interface ) );
+    public function hasBind( string $classOrInterface ): bool {
+        if ( !interface_exists( $classOrInterface ) && !class_exists( $classOrInterface ) ) {
+            throw new HouseKeeperError( sprintf( 'Classe ou interface "%s" não encontrada.', $classOrInterface ) );
         }
 
-        return array_key_exists( $interface, $this->bindings );
+        return array_key_exists( $classOrInterface, $this->bindings );
     }
 
     /**
      * @internal
      *
-     * @param class-string $interface
+     * @param class-string $classOrInterface
      *
      * @return class-string
      */
-    public function getBind( string $interface ): string {
-        if ( !interface_exists( $interface ) ) {
-            throw new HouseKeeperError( sprintf( 'Interface "%s" não encontrada.', $interface ) );
+    public function getBind( string $classOrInterface ): string {
+        if ( !interface_exists( $classOrInterface ) && !class_exists( $classOrInterface ) ) {
+            throw new HouseKeeperError( sprintf( 'Classe ou interface "%s" não encontrada.', $classOrInterface ) );
         }
 
-        if ( !$this->hasBind( $interface ) ) {
-            throw new HouseKeeperError( sprintf( 'Nenhum bind encontrado para a interface "%s".', $interface ) );
+        if ( !$this->hasBind( $classOrInterface ) ) {
+            throw new HouseKeeperError( sprintf( 'Nenhum bind encontrado para a interface "%s".', $classOrInterface ) );
         }
 
-        return $this->bindings[$interface];
+        return $this->bindings[$classOrInterface];
     }
 
     /**
@@ -178,7 +192,7 @@ class HouseKeeper {
      * @param class-string $classOrInterface
      */
     public function hasInstance( string $classOrInterface ): bool {
-        if ( interface_exists( $classOrInterface ) && $this->hasBind( $classOrInterface ) ) {
+        if ( $this->hasBind( $classOrInterface ) ) {
             $classOrInterface = $this->getBind( $classOrInterface );
         }
 
@@ -191,7 +205,7 @@ class HouseKeeper {
      * @param class-string $classOrInterface
      */
     public function getInstance( string $classOrInterface ): object {
-        if ( interface_exists( $classOrInterface ) && $this->hasBind( $classOrInterface ) ) {
+        if ( $this->hasBind( $classOrInterface ) ) {
             $classOrInterface = $this->getBind( $classOrInterface );
         }
 
@@ -223,6 +237,12 @@ class HouseKeeper {
                 $type = $this->getBind( $type );
             }
 
+            if ( array_key_exists( $schema->name, $this->generalArgs ) ) {
+                array_pop( $this->stack );
+
+                return $this->generalArgs[$schema->name];
+            }
+
             if ( class_exists( $type ) ) {
                 if ( $this->hasInstance( $type ) ) {
                     array_pop( $this->stack );
@@ -244,12 +264,6 @@ class HouseKeeper {
                     $fails[] = $e;
                 }
             }
-        }
-
-        if ( array_key_exists( $schema->name, $this->generalArgs ) ) {
-            array_pop( $this->stack );
-
-            return $this->generalArgs[$schema->name];
         }
         array_pop( $this->stack );
 

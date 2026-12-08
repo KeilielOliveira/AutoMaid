@@ -63,3 +63,9 @@ class ClassWithLoopInterface implements BindInterface {
     public function __construct( BindInterface $interface ) {
     }
 }
+
+abstract class AbstractClass {
+}
+
+class ClassThatExtendsAbstractClass extends AbstractClass {
+}

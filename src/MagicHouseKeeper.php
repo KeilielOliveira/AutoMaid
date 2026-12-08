@@ -18,9 +18,10 @@ class MagicHouseKeeper {
      * @param array<non-empty-string, mixed> $args            os argumentos padrão que serão salvos
      *
      * @throws HouseKeeperError quando a classe ou função passada não existe
+     * @throws HouseKeeperError quando a classe passada é abstrata
      * @throws HouseKeeperError quando o nome de um argumento não segue o padrão PHP
      */
-    public function setDefaultArgsTo( string $classOrFunction, array $args ): void {
+    public static function setDefaultArgsTo( string $classOrFunction, array $args ): void {
         self::getHouseKeeper()->setDefaultArgsTo( $classOrFunction, $args );
     }
 
@@ -34,8 +35,8 @@ class MagicHouseKeeper {
      * @throws HouseKeeperError quando o nome de um argumento não segue o padrão PHP
      * @throws HouseKeeperError quando um argumento não é encontrado
      */
-    public function removeDefaultArgsOf( string $classOrFunction, string ...$args ): void {
-        self::getHouseKeeper()->removeDefaultArgsOf( $classOrFunction, ...$args );
+    public static function removeDefaultArgsFrom( string $classOrFunction, string ...$args ): void {
+        self::getHouseKeeper()->removeDefaultArgsFrom( $classOrFunction, ...$args );
     }
 
     /**
@@ -45,7 +46,7 @@ class MagicHouseKeeper {
      *
      * @throws HouseKeeperError quando o nome de um argumento não segue o padrão PHP
      */
-    public function setGeneralArgs( array $args ): void {
+    public static function setGeneralArgs( array $args ): void {
         self::getHouseKeeper()->setGeneralArgs( $args );
     }
 
@@ -57,21 +58,22 @@ class MagicHouseKeeper {
      * @throws HouseKeeperError quando o nome de um argumento não segue o padrão PHP
      * @throws HouseKeeperError quando um argumento não é encontrado
      */
-    public function removeGeneralArgs( string ...$args ): void {
+    public static function removeGeneralArgs( string ...$args ): void {
         self::getHouseKeeper()->removeGeneralArgs( ...$args );
     }
 
     /**
      * Conecta uma interface a uma classe, subsitiuindo o tipo da interface pela classe nos argumentos.
      *
-     * @param class-string $interface
+     * @param class-string $classOrInterface classe abstrata ou interface
      * @param class-string $class
      *
-     * @throws HouseKeeperError quando a interface passada não existe
+     * @throws HouseKeeperError quando a classe abstrata interface passada não existe
+     * @throws HouseKeeperError quando a classe abstrata passada não é uma classe abstrata
      * @throws HouseKeeperError quando a classe passada não existe
-     * @throws HouseKeeperError quando a classe passada não implementa a interface passada
+     * @throws HouseKeeperError quando a classe passada não implementa a interface ou extende a classe abstrata
      */
-    public function bind( string $interface, string $class ): void {
-        self::getHouseKeeper()->bind( $interface, $class );
+    public static function bind( string $classOrInterface, string $class ): void {
+        self::getHouseKeeper()->bind( $classOrInterface, $class );
     }
 }

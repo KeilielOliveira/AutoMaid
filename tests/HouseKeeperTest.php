@@ -73,7 +73,7 @@ final class HouseKeeperTest extends TestCase {
         $interface = ClassWithoutConstructor::class;
 
         $this->expectException( HouseKeeperError::class );
-        $this->expectExceptionMessageIs( sprintf( 'Interface "%s" não encontrada.', $interface ) );
+        $this->expectExceptionMessageIs( sprintf( 'Classe "%s" não é abstrata.', $interface ) );
 
         $this->houseKeeper->bind( $interface, ClassWithoutConstructor::class );
     }
@@ -86,5 +86,14 @@ final class HouseKeeperTest extends TestCase {
         $this->expectExceptionMessageIs( sprintf( 'Loop detectado nas dependências da classe "%s", argumento "$interface".', ClassWithLoopInterface::class ) );
 
         $this->houseKeeper->findArg( ClassWithoutConstructor::class, $arg );
+    }
+
+    public function testIsBindingClassInAbstractClass(): void {
+        $class = ClassThatExtendsAbstractClass::class;
+        $this->houseKeeper->bind( AbstractClass::class, $class );
+        $arg = new ArgSchema( 'arg', [AbstractClass::class], false );
+
+        $object = $this->houseKeeper->findArg( ClassWithoutConstructor::class, $arg );
+        $this->assertInstanceOf( $class, $object );
     }
 }

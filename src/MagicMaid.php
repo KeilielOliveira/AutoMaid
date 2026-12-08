@@ -37,11 +37,11 @@ class MagicMaid {
      *
      * @return T
      *
-     * @throws MaidError     quando a interface passada não possui um bind
+     * @throws MaidError     quando a interface ou classe abstrata passada não possui um bind
      * @throws MaidError     quando a classe passada não existe
      * @throws AutoMaidError incluí todos os erros do método get()
      */
-    public function get( string $classOrInterface ): object {
+    public static function get( string $classOrInterface ): object {
         return self::getMaid()->get( $classOrInterface );
     }
 
@@ -56,13 +56,13 @@ class MagicMaid {
      *
      * @return T
      *
-     * @throws MaidError        quando a interface passada não possui um bind registrado
+     * @throws MaidError        quando a interface ou classe abstrata passada não possui um bind registrado
      * @throws MaidError        quando a classe passada não existe
      * @throws HouseKeeperError quando a busca por argumentos entra em loop
      * @throws HouseKeeperError quando o argumento não é encontrado, não pode ser auto resolvido e não é opcional
      * @throws MaidError        quando o tipo do argumento não é o esperado pelo construtor da classe
      */
-    public function new( string $classOrInterface ): object {
+    public static function new( string $classOrInterface ): object {
         return self::getMaid()->new( $classOrInterface );
     }
 
@@ -76,7 +76,7 @@ class MagicMaid {
      * @throws HouseKeeperError quando o argumento não é encontrado, não pode ser auto resolvido e não é opcional
      * @throws MaidError        quando o tipo do argumento não é o esperado pela função
      */
-    public function run( string|\Closure $function ): mixed {
+    public static function run( string|\Closure $function ): mixed {
         return self::getMaid()->run( $function );
     }
 }

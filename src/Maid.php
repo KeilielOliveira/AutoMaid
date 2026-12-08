@@ -56,14 +56,14 @@ class Maid {
      *
      * @return T
      *
-     * @throws MaidError     quando a interface passada não possui um bind
+     * @throws MaidError     quando a interface ou classe abstrata passada não possui um bind
      * @throws MaidError     quando a classe passada não existe
-     * @throws AutoMaidError incluí todos os erros do método get()
+     * @throws AutoMaidError incluí todos os erros do método new()
      */
     public function get( string $classOrInterface ): object {
-        if ( interface_exists( $classOrInterface ) ) {
+        if ( interface_exists( $classOrInterface ) || ( class_exists( $classOrInterface ) && ( new \ReflectionClass( $classOrInterface )->isAbstract() ) ) ) {
             if ( !$this->houseKeeper->hasBind( $classOrInterface ) ) {
-                throw new MaidError( sprintf( 'Interface "%s" não possui um bind registrado.', $classOrInterface ) );
+                throw new MaidError( sprintf( 'Classe abstrata ou interface "%s" não possui um bind registrado.', $classOrInterface ) );
             }
 
             $classOrInterface = $this->houseKeeper->getBind( $classOrInterface );
@@ -96,16 +96,16 @@ class Maid {
      *
      * @return T
      *
-     * @throws MaidError        quando a interface passada não possui um bind registrado
+     * @throws MaidError        quando a interface ou classe abstrata passada não possui um bind registrado
      * @throws MaidError        quando a classe passada não existe
      * @throws HouseKeeperError quando a busca por argumentos entra em loop
      * @throws HouseKeeperError quando o argumento não é encontrado, não pode ser auto resolvido e não é opcional
      * @throws MaidError        quando o tipo do argumento não é o esperado pelo construtor da classe
      */
     public function new( string $classOrInterface ): object {
-        if ( interface_exists( $classOrInterface ) ) {
+        if ( interface_exists( $classOrInterface ) || ( class_exists( $classOrInterface ) && ( new \ReflectionClass( $classOrInterface )->isAbstract() ) ) ) {
             if ( !$this->houseKeeper->hasBind( $classOrInterface ) ) {
-                throw new MaidError( sprintf( 'Interface "%s" não possui um bind registrado.', $classOrInterface ) );
+                throw new MaidError( sprintf( 'Classe abstrata ou interface "%s" não possui um bind registrado.', $classOrInterface ) );
             }
 
             $classOrInterface = $this->houseKeeper->getBind( $classOrInterface );

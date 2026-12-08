@@ -1,9 +1,9 @@
 # Introdução
 
-**AutoMaid** é uma biblioteca de DI que automatiza o processo de injetar as dependências em construtores de classes e funções. Ela oferece as principais funcionalidades para isso e também serve como um gerenciador de instâncias simples.
+**AutoMaid** é uma biblioteca de DI que simplifica o processo de injeção de dependências em classes e funções, injetando argumentos e dependências automaticamente. Ela fornece as principais funcionalidades para a automatização do processo de DI e um gerenciador de instâncias simples.
 
 > [!WARNING]
-> Essa biblioteca foi feita com propósitos de aprendizado sobre DI e PHP, como seu autor, não posso garantir sua eficácia em cenário de uso real, assim como não posso garantir sua otimização, esteja avisado.
+> Essa é uma biblioteca com fins de aprendizado sobre DI e PHP no geral, como seu criador, não posso garantir sua eficacia e eficiência em cenários de uso real.
 
 # Uso rápido
 
@@ -15,40 +15,47 @@ use KeilielOliveira\AutoMaid\MagicMaid;
 require_once 'vendor/autoload.php';
 
 class A {
-    public function __construct() {
-    }
 }
 
 class B {
-    public function __construct( A $a ) {
-    }
-}
-
-class C {
-    public function __construct( int $a, B $b, $c = 'opcional' ) {
+    public function __construct( int $number, A $a ) {
     }
 
-    public function test(): void {
+    public function testMethod(): void {
         echo 'Tudo certo!';
     }
 }
 
-$object = MagicMaid::use( ['a' => 10] )::get( C::class );
-$object->test();
-
+$b = MagicMaid::use( ['number' => 10] )::get( B::class );
+$b->testMethod();
 ```
 
-# Instalação e requisitos
+# Instalação
 
-Ainda não publicado, clone o repositório com ```git clone``` e instale via Composer.
+Biblioteca ainda não publicada, caso deseje experimentar, instale via Composer seguindo o exemplo abaixo.
+
+```json
+{
+    "repositories": [
+        {
+            "type": "vcs",
+            "url": "https://github.com/KeilielOliveira/AutoMaid.git"
+        }
+    ],
+    "require": {
+        "keiliel-oliveira/auto-maid": "dev-main"
+    }
+}
+```
+
+Para maiores detalhes sobre isso, leia a documentação oficial do [Composer](https://getcomposer.org/doc/05-repositories.md#vcs).
 
 # Documentação
 
-Nenhuma configuração prévia é necessária, tudo é feito em tempo de execução, cada método possui uma descrição simplificada do que faz. Há somente duas classes para utilizar todas as funcionalidades, sendo elas **Maid** e **HouseKeeper**. Para mais detalhes e especificações de cada uma delas, siga os links abaixo.
-
-* [Maid](./docs/Maid.md)
-* [HouseKeeper](./docs/HouseKeeper.md)
+* [Maid](./docs/maid.md)
+* [HouseKeeper](./docs/house_keeper.md)
+* [Exemplos de uso](./docs/usage_examples.md)
 
 # Licença
 
-[MIT](./LICENSE)
+[Licença](./LICENSE)

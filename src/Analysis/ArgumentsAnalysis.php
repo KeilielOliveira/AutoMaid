@@ -51,6 +51,7 @@ class ArgumentsAnalysis {
 
         foreach ( $args as $arg ) {
             $type = $arg->getType();
+            $types = [];
 
             if ( !$type instanceof \ReflectionUnionType ) {
                 if ( $type instanceof \ReflectionNamedType ) {
@@ -78,6 +79,7 @@ class ArgumentsAnalysis {
                 }
             }
 
+            print_r( $types );
             $schema[] = new ArgSchema( $arg->getName(), $types, $arg->isOptional() );
         }
 
