@@ -1,191 +1,222 @@
 # Introdução
 
-**Maid** é a classe responsável por criar instâncias de classes e executar funções, ela recebe a classe ou função, faz uma analise delas mapeando seus argumentos, e então tenta recuperar esses argumentos para injetar. No geral é bem simples, possui poucas funcionalidades, e cada uma é bem fácil de se compreender, abaixo estarão listadas cada uma dessas funcionalidades e suas especificações.
+Maid é responsável por criar as instâncias das classes, resolvendo os argumentos e injetando eles. Ela possui funcionalidades simples e intuitivas, além de uma versão estática chamada MagicMaid com escopo global. No geral é uma classe simples e fácil de usar, MagicMaid possui exatamente a mesma sintaxe, sendo a única diferença entre ambas o escopo.
 
-**Maid** também possui uma versão estática chamada **MagicMaid** de escopo global, seguindo a mesma sintaxe, e internamente, sendo somente uma interface para uma instância de **Maid**. Para os exemplos usados nesta documentação, será usada a **MagicMaid**, para simplificar, para usar a versão padrão, basta instanciar a classe **Maid** e seguir os mesmos passos.
-
-> [!WARNING]
-> Para testes lembre-se de usar a versão padrão, pois a versão estática possui um escopo global que impossibilita muitos testes, como ela não implementa nada, os testes feitos com a versão padrão se aplicam a versão estática.
+Nesta documentação serão listadas os métodos de Maid e suas especificações, para exemplos mais completos de uso com situações especificas, e aprofundamento sobre suas características, veja os [exemplos de uso](./usage_examples.md).
 
 # Métodos
 
-## use() 
+## use()
 
-Define um conjunto de argumentos que serão usados na criação do próximo objeto ou execução da próxima função. Esses argumentos só estarão acessíveis a essa classe ou função, e não serão acessíveis por suas dependências, e serão limpos após a criação do objeto ou execução da função.
-
-Os argumentos passados devem ser nomeados conforme o nome dos argumentos esperados pelo construtor da classe ou função, caso o nome esteja incorreto, o argumento não será usado.
+Define um conjunto de argumentos usados diretamente na criação da próxima instância ou execução da próxima função. Esses argumentos serão limpos após o uso, e durante ele estão disponíveis de forma recursiva, o que significa que as dependências de uma classe podem usar eles. Eles são a prioridade máxima, sobrepondo todas as outras tentativas de obter os argumentos, para mais detalhes sobre essa ordem, veja [prioridade de buscas de argumentos](./usage_examples.md#prioridade-de-busca-de-argumentos).
 
 ### Exemplo de uso
 
 ```php
 <?php
 
-use KeilielOliveira\AutoMaid\MagicMaid;
+use KeilielOliveira\AutoMaid\Maid;
 
 require_once 'vendor/autoload.php';
 
-class A {
-}
-
-class B {
-    public function __construct( int $number, A $a ) {
-    }
-
-    public function testMethod(): void {
-        echo 'Tudo certo!';
+class ClassA {
+    public function __construct( int $i ) {
     }
 }
 
-$b = MagicMaid::use( ['number' => 10, 'a' => new A()] )::get( B::class );
-$b->testMethod();
+class ClassB {
+    public function __construct( ClassA $a ) {
+    }
+}
 
-``` 
+$maid = new Maid();
+$maid->use( ['i' => 10] );
+
+// $a em ClassB irá receber uma instância de ClassA com o valor 10 em $i
+$b = $maid->get( ClassB::class );
+
+```
 
 ### Argumentos
 
-| Nome | Tipo | Descrição | Exemplo |
-|:-----|:-----|:----------|:--------|
-| $args | array<non-empty-string, mixed> | Array contendo os argumentos, seguindo o formato chave e valor, onde chave é o nome do argumento | ['arg' => 'value'] |
+| Nome | Tipo | Descrição |
+|:-----|:-----|:----------|
+| $args| array<non-empty-string, mixed> | array contendo um conjunto chave e valor, onde a chave é o nome do argumento | 
 
 ### Retorno
 
-| Tipo | Caso |
+| Tipo | Causa |
 |:-----|:-----|
-| self | retorno padrão   |
+| self | retorno padrão quando tudo ocorre bem |
 
 ### Erros
 
-| Tipo | Caso |
-|:-----|:-----|
-| MaidError | quando o nome de um dos argumentos passados não segue o padrão de nomenclatura de variáveis do PHP   |
+| Tipo | Causa |
+|:-----|:------|
+| MaidError | ocorre quando um dos nomes dos argumentos passados não segue o padrão de nomenclatura de variáveis PHP |
 
-## get() 
+## get()
 
-Procura por uma instância salva da classe ou interface recebida, caso não encontre, tenta criar uma nova instância da classe ou interface. Caso passe uma interface ou classe abstrata, certifique-se de que fez um bind para a mesma, caso contrário receberá um erro.
+Procura uma instância da classe ou interface recebida, caso encontre retorna a mesma, se não, tenta criar uma nova instância com o método new(). Aceita interfaces e classes abstratas com bind definido, para saber mais sobre o bind veja [características do binding](./usage_examples.md#características-do-binding).
 
 ### Exemplo de uso
 
 ```php
 <?php
 
-use KeilielOliveira\AutoMaid\MagicMaid;
+use KeilielOliveira\AutoMaid\Maid;
 
 require_once 'vendor/autoload.php';
 
-class A {
+class ClassA {
 }
 
-// como nenenhuma instância dessa classe foi criada anteriormente, cria uma nova e salva
-$a = MagicMaid::get( A::class );
+$maid = new Maid();
 
-// como agora há uma instância salva dessa classe, retorna ela
-$a = MagicMaid::get( A::class );
+// como não existe uma instância criada, cria uma nova
+$objectOne = $maid->get( ClassA::class );
 
-``` 
+// como existe uma instância, retorna ela
+$objectTwo = $maid->get( ClassA::class );
+
+if ( $objectOne === $objectTwo ) {
+    echo 'São o mesmo objeto.';
+}
+
+```
 
 ### Argumentos
 
-| Nome | Tipo | Descrição | Exemplo |
-|:-----|:-----|:----------|:--------|
-| $classOrInterface | class-string | namespace da classe ou interface | 'My\Namespacae\MyClass' |
+| Nome | Tipo | Descrição |
+|:-----|:-----|:----------|
+| $classOrInterface| class-string | namespace da classe, interface ou classe abstrata | 
 
 ### Retorno
 
-| Tipo | Caso |
+| Tipo | Causa |
 |:-----|:-----|
-| object | retorno padrão |
+| object<$classOrInterface> | retorno padrão quando tudo ocorre bem |
 
 ### Erros
 
-| Tipo | Caso |
-|:-----|:-----|
-| MaidError | quando a interface ou classe abstrata passada não possui um bind |
-| MaidError | quando a classe passada não é encontrada |
-| AutoMaidError | todos os erros do método new() |
+| Tipo | Causa |
+|:-----|:------|
+| MaidError | ocorre quando a classe ou interface não pode ser encontrada |
+| MaidError | ocorre quando a interface não possui um bind definido |
+| MaidError | ocorre quando a classe abstrata não possui um bind definido |
+| MaidError | ocorre quando a classe não implementa a interface ou estende a classe abstrata |
+| AutoMaidError | ocorre quando um dos esquemas de argumento mapeados não é válido |
+| MaidError | ocorre quando um loop  de dependências é detectado |
+| MaidError | ocorre quando o argumento encontrado não possui um tipo esperado |
+| MaidError | ocorre quando o argumento não pode ser resolvido |
 
 ## new()
 
-Cria uma nova instância da classe ou interface, ao contrário do método get(), ele sempre irá criar uma nova instância independente de se houver uma salva ou não. Somente a última instância criada de cada classe é salva, então este método sempre sobrescreve a instância salva anterior.
+Cria uma nova instância da classe ou interface passada, ao contrário do get(), new() sempre irá criar uma nova instância. Como somente a última instância criada é armazenada, ele sempre irá sobrescrever a instância salva anteriormente.
 
 ### Exemplo de uso
 
 ```php
 <?php
 
-use KeilielOliveira\AutoMaid\MagicMaid;
+use KeilielOliveira\AutoMaid\Maid;
 
 require_once 'vendor/autoload.php';
 
-class A {
+class ClassA {
 }
 
-// cria uma nova instância de A
-$a = MagicMaid::new( A::class );
+$maid = new Maid();
 
-// ignora a instância salva e cria uma nova sobrescrevendo a instância salva
-$a = MagicMaid::new( A::class );
+// cria uma nova instância e salva
+$objectOne = $maid->new( ClassA::class );
 
-``` 
+// ignora a instância salva e cria uma nova
+$objectTwo = $maid->new( ClassA::class );
+
+if ( $objectOne !== $objectTwo ) {
+    echo 'São objetos diferentes.';
+}
+
+```
 
 ### Argumentos
 
-| Nome | Tipo | Descrição | Exemplo |
-|:-----|:-----|:----------|:--------|
-| $classOrInterface | class-string | namespace da classe ou interface | 'My\Namespacae\MyClass' |
+| Nome | Tipo | Descrição |
+|:-----|:-----|:----------|
+| $classOrInterface| class-string | namespace da classe, interface ou classe abstrata | 
 
 ### Retorno
 
-| Tipo | Caso |
+| Tipo | Causa |
 |:-----|:-----|
-| object | retorno padrão |
+| object<$classOrInterface> | retorno padrão quando tudo ocorre bem |
 
 ### Erros
 
-| Tipo | Caso |
-|:-----|:-----|
-| MaidError | quando a interface ou classe abstrata passada não possui um bind |
-| MaidError | quando a classe passada não é encontrada |
-| HouseKeeperError | quando a busca por um argumento entra em loop |
-| HouseKeeperError | quando um argumento não pode ser encontrado e nem auto resolvido |
-| MaidError | quando o tipo do argumento não é esperado pela classe ou função |
+| Tipo | Causa |
+|:-----|:------|
+| MaidError | ocorre quando a classe ou interface não pode ser encontrada |
+| MaidError | ocorre quando a interface não possui um bind definido |
+| MaidError | ocorre quando a classe abstrata não possui um bind definido |
+| MaidError | ocorre quando a classe não implementa a interface ou estende a classe abstrata |
+| AutoMaidError | ocorre quando um dos esquemas de argumento mapeados não é válido |
+| MaidError | ocorre quando um loop  de dependências é detectado |
+| MaidError | ocorre quando o argumento encontrado não possui um tipo esperado |
+| MaidError | ocorre quando o argumento não pode ser resolvido |
 
 ## run()
 
-Executa a função recebida e retorna seu resultado, ao contrário dos outros métodos, não salva nada, somente retorna o resultado.
+Executa a função passada e retorna seu resultado, ao contrário dos outros métodos, nada é salvo.
 
 ### Exemplo de uso
 
 ```php
 <?php
 
-use KeilielOliveira\AutoMaid\MagicMaid;
+use KeilielOliveira\AutoMaid\Maid;
 
 require_once 'vendor/autoload.php';
 
-function a(): void {
+function funcA(): bool {
+    return true;
 }
 
-MagicMaid::run( 'a' );
+$funcB = function (): bool {
+    return false;
+};
 
-``` 
+$maid = new Maid();
+
+$resultOne = $maid->run( 'funcA' );
+$resultTwo = $maid->run( $funcB );
+
+if ( true === $resultOne && false === $resultTwo ) {
+    echo 'Tudo certo!';
+}
+
+```
 
 ### Argumentos
 
-| Nome | Tipo | Descrição | Exemplo |
-|:-----|:-----|:----------|:--------|
-| $function | non-empty-string\|Closure | nome da função ou Closure a ser executada | 'myFunction' |
+| Nome | Tipo | Descrição |
+|:-----|:-----|:----------|
+| $function | Closure\|callable-string | nome da função ou a função a ser executada |
 
 ### Retorno
 
-| Tipo | Caso |
+| Tipo | Causa |
 |:-----|:-----|
-| mixed | retorno padrão |
+| mixed | retorno padrão quando tudo ocorre bem |
 
 ### Erros
 
-| Tipo | Caso |
-|:-----|:-----|
-| MaidError | quando a função passada não é encontrada |
-| HouseKeeperError | quando a busca por um argumento entra em loop |
-| HouseKeeperError | quando um argumento não pode ser encontrado e nem auto resolvido |
-| MaidError | quando o tipo do argumento não é esperado pela classe ou função |
+| Tipo | Causa |
+|:-----|:------|
+| MaidError | ocorre quando a função não é encontrada |
+| AutoMaidError | ocorre quando um dos esquemas de argumento mapeados não é válido |
+| MaidError | ocorre quando um loop  de dependências é detectado |
+| MaidError | ocorre quando o argumento encontrado não possui um tipo esperado |
+| MaidError | ocorre quando o argumento não pode ser resolvido |
+
+

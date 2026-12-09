@@ -72,7 +72,8 @@ class HouseKeeper {
     }
 
     /**
-     * Procura o argumento passado dentro dos argumentos padrão da classe ou função passada.
+     * @internal
+     * Procura o argumento passado dentro dos argumentos padrão da classe ou função passada
      *
      * @param class-string|callable-string $classOrFunction
      * @param non-empty-string             $arg
@@ -122,7 +123,8 @@ class HouseKeeper {
     }
 
     /**
-     * Procura pelo argumento passado nos argumentos gerais.
+     * @internal
+     * Procura pelo argumento passado nos argumentos gerais
      *
      * @param non-empty-string $arg
      *
@@ -174,7 +176,8 @@ class HouseKeeper {
     }
 
     /**
-     * Procura um bind para a classe abstrata ou interface passada.
+     * @internal
+     * Procura um bind para a classe abstrata ou interface passada
      *
      * @param class-string $classOrInterface
      *

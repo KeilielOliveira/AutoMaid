@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace KeilielOliveira\AutoMaid;
 
 use KeilielOliveira\AutoMaid\Errors\HouseKeeperError;
-use KeilielOliveira\AutoMaid\ValueObject\ArgValue;
 
 class MagicHouseKeeper {
     private static function getHouseKeeper(): HouseKeeper {
@@ -37,18 +36,6 @@ class MagicHouseKeeper {
     }
 
     /**
-     * Procura o argumento passado dentro dos argumentos padrão da classe ou função passada.
-     *
-     * @param class-string|callable-string $classOrFunction
-     * @param non-empty-string             $arg
-     *
-     * @throws HouseKeeperError para erros no escopo da HouseKeeper
-     */
-    public static function findInDefaultArgs( string $classOrFunction, string $arg ): ArgValue {
-        return self::getHouseKeeper()->findInDefaultArgs( $classOrFunction, $arg );
-    }
-
-    /**
      * Defini um conjunto de argumentos gerais que qualquer classe ou função pode usar.
      *
      * @param array<non-empty-string, mixed> $args
@@ -68,17 +55,6 @@ class MagicHouseKeeper {
      */
     public static function removeFromGeneralArgs( string ...$args ): void {
         self::getHouseKeeper()->removeFromGeneralArgs( ...$args );
-    }
-
-    /**
-     * Procura pelo argumento passado nos argumentos gerais.
-     *
-     * @param non-empty-string $arg
-     *
-     * @throws HouseKeeperError para erros no escopo da HouseKeeper
-     */
-    public static function findInGeneralArgs( string $arg ): ArgValue {
-        return self::getHouseKeeper()->findInGeneralArgs( $arg );
     }
 
     /**

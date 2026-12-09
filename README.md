@@ -14,20 +14,23 @@ use KeilielOliveira\AutoMaid\MagicMaid;
 
 require_once 'vendor/autoload.php';
 
-class A {
-}
-
-class B {
-    public function __construct( int $number, A $a ) {
-    }
-
-    public function testMethod(): void {
-        echo 'Tudo certo!';
+class User {
+    public function __construct( public readonly string $name, public readonly int $id ) {
     }
 }
 
-$b = MagicMaid::use( ['number' => 10] )::get( B::class );
-$b->testMethod();
+class Order {
+    public function __construct( private readonly User $user, private array $itens ) {
+    }
+
+    public function toString(): string {
+        return sprintf( 'Usuário %s, ID %s comprou %s.', $this->user->name, $this->user->id, implode( ', ', $this->itens ) );
+    }
+}
+
+$order = MagicMaid::use( ['name' => 'Admin', 'id' => 7, 'itens' => ['item um', 'item dois']] )::get( Order::class );
+echo $order->toString();
+
 ```
 
 # Instalação

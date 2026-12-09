@@ -1,19 +1,18 @@
 # Introdução
 
-Neste arquivo irei listar os mais diversos usos dessa biblioteca, apontando algumas de suas características e limitações ao longo disso.
+Esta documentação contém exemplos mais completos e específicos dos usos da AutoMaid, incluindo algumas características e limitações não mencionadas anteriormente.
 
-## Ordem de busca de argumentos
+## Prioridade de busca de argumentos
 
-Uma das príncipais funcionalidades dessa biblioteca, é que ela busca automaticamente pelos argumentos necessários, disponibilizando em **HouseKeeper**, varios métodos para definir argumentos previamente para uso.
+Quando Maid procura pelos argumentos internamente, ela sempre faz o mesmo caminho, logo há uma ordem de precedência dessa busca, sendo ela:
 
-E a biblioteca sempre busca os argumentos na mesma ordem, sem exceções, sendo essa:
-1. argumentos passados pelo método use()
-2. argumentos pré-definidos para a classe ou função via setDefaultArgsTo()
-3. argumentos gerais pré-definidos
-4. instâncias salvas
-5. auto resolução de argumentos
+1. argumentos passados diretamente via use()
+2. argumentos padrão definidos para a classe ou função com setInDefaultArgs()
+3. argumentos gerais definidos com setInGeneralArgs()
+4. instâncias criadas salvas internamente
+5. tenta auto resolver o argumento
 
-Um pequeno exemplo para essas situações:
+Nos dois últimos itens (4 e 5), só irão ocorrer caso o argumento sendo buscado possua um tipo que seja uma classe ou interface. Um exemplo completo de como ficaria o uso de cada nível.
 
 ```php
 <?php
@@ -24,12 +23,12 @@ use KeilielOliveira\AutoMaid\MagicMaid;
 require_once 'vendor/autoload.php';
 
 class A {
-    public function __construct( int $number ) {
+    public function __construct( int $id ) {
     }
 }
 
 class B {
-    public function __construct( int $number ) {
+    public function __construct( int $id ) {
     }
 }
 
@@ -43,31 +42,53 @@ class D {
     }
 }
 
-MagicHouseKeeper::setDefaultArgsTo( A::class, ['number' => 10] );
-MagicHouseKeeper::setGeneralArgs( ['number' => 20] );
+// $id recebe 10
+MagicMaid::use( ['i' => 10] )::get( A::class );
 
-// $number recebe 10 dos argumentos padrão da classe A
-MagicMaid::get( A::class );
+// $id recebe 30
+MagicHouseKeeper::setInGeneralArgs( ['i' => 30] );
+MagicMaid::new( A::class );
 
-// auto resolve $a criando uma intância de A automaticamente
+// $id recebe 20
+MagicHouseKeeper::setInDefaultArgs( A::class, ['i' => 20] );
+MagicMaid::new( A::class );
+
+// $a recebe a última instância criada de A
 MagicMaid::get( C::class );
 
-// $number recebe 20 dos argumentos gerais
-MagicMaid::get( B::class );
-
-// $b recebe a intância criada de B
+// nenhuma instância é encontrada, então Maid tenta criar uma nova instância e passar para $b
 MagicMaid::get( D::class );
-
-// $number recebe 30 pois a prioridade dos argumentos passados em use() é maior
-MagicMaid::use( ['number' => 30] )::new( A::class );
 
 ```
 
-## Binding de interfaces e classes abstratas
+## Características do binding
 
-O binding é uma funcionalidade bem útil quando se lida com classes abstratas ou interfaces, e essa biblioteca possui essa funcionalidade, embora seja bem simplificada. O binding aqui simplesmente substitui o tipo da interface ou classe abstrata nos argumentos pela classe definida no binding, essa classe deve ou implementar a interface ou estender a classe abstrata.
+O bind é uma ferramenta muito útil, AutoMaid consegue lidar com binds de classes abstratas e interfaces, porém há algumas situações em que classes abstratas e interfaces não são aceitas. Por exemplo, ao definir argumentos padrão para uma classe, o método setInDefaultArgs() irá lançar um erro caso uma interface ou classe abstrata seja passada, pois ele não consegue lidar com isso. Mas existem forma de lidar com essa situação, sendo a mais direta e simples, definir os argumentos para a classe usada no bind, como demonstrado abaixo.
 
-O binding aqui possui algumas limitações, uma delas é que não é possível definir argumentos padrão diretamente para a classe abstrata ou interface. Mas essa limitação não é tão problemática quanto aparenta, pois existe uma forma de obter o mesmo resultado, mas de outra forma, como exemplificado abaixo.
+```php
+<?php
+
+use KeilielOliveira\AutoMaid\MagicHouseKeeper;
+
+require_once 'vendor/autoload.php';
+
+interface I {
+}
+
+abstract class A {
+}
+
+class B extends A implements I {
+}
+
+MagicHouseKeeper::setInBindings( I::class, B::class );
+MagicHouseKeeper::setInBindings( A::class, B::class );
+
+MagicHouseKeeper::setInDefaultArgs( B::class, [] );
+
+```
+
+O próprio exemplo já demonstra a limitação, quando uma classe implementa uma interface e estende uma classe abstrata, HouseKeeper não consegue definir argumentos padrão distintos para cada um, para este cenário, a melhor opção é escolher o que mais é usado e definir os argumentos via setInDefaultArgs(), e para o restante, usar o método use().
 
 ```php
 <?php
@@ -77,48 +98,63 @@ use KeilielOliveira\AutoMaid\MagicMaid;
 
 require_once 'vendor/autoload.php';
 
+interface I {
+}
+
 abstract class A {
 }
+
+class B extends A implements I {
+}
+
+MagicHouseKeeper::setInBindings( I::class, B::class );
+MagicHouseKeeper::setInBindings( A::class, B::class );
+
+MagicHouseKeeper::setInDefaultArgs( B::class, ['arg' => 1] );
+
+// cria uma instância de B usando $arg como 1
+MagicMaid::new( I::class );
+
+// cria uma instância de B usando $arg como 2
+MagicMaid::use( ['arg' => 2] )::new( B::class );
+
+```
+
+Por fim, outra limitação do bind é AutoMaid não salva as instâncias criadas usando o bind como referência, mas sim o objeto criado.
+
+```php
+<?php
+
+use KeilielOliveira\AutoMaid\MagicHouseKeeper;
+use KeilielOliveira\AutoMaid\MagicMaid;
+
+require_once 'vendor/autoload.php';
 
 interface I {
 }
 
-class B extends A {
+abstract class A {
 }
 
-class C implements I {
+class B extends A implements I {
 }
 
-class D {
-    public function __construct( A $a, I $i ) {
-    }
-}
+MagicHouseKeeper::setInBindings( I::class, B::class );
+MagicHouseKeeper::setInBindings( A::class, B::class );
 
-class E extends A implements I {
-}
+MagicHouseKeeper::setInDefaultArgs( B::class, ['arg' => 1] );
 
-// bindings feitos
-MagicHouseKeeper::bind( A::class, B::class );
-MagicHouseKeeper::bind( I::class, C::class );
+// salva uma instância de B usando como referencia B
+MagicMaid::new( I::class );
 
-// definindo argumentos padrão diretamente para a classe final ao invés da interface ou classe abstrata
-MagicHouseKeeper::setDefaultArgsTo( B::class, ['arg' => 'value'] );
-
-// D irá receber B e C
-$d = MagicMaid::get( D::class );
-
-// Substituindo os bindings
-MagicHouseKeeper::bind( A::class, E::class );
-MagicHouseKeeper::bind( I::class, E::class );
-
-// D irá receber dois E
-$d = MagicMaid::get( D::class );
+// sobrescreve a instância salva de B com uma nova instância de B
+MagicMaid::new( B::class );
 
 ```
 
-## Argumentos nullable e opcionais
+## Gerenciamento de instâncias
 
-Essa biblioteca oferece suporte a todos os tipos de argumentos, e também a argumentos opcionais. No geral, ela sempre irá tentar resolver o argumento e passar um valor, mas caso não consiga resolver e o argumento seja opcional, ela simplesmente deixa o valor padrão dele, como exemplificado abaixo.
+Uma limitação de AutoMaid é seu gerenciador de instâncias, como seu objetivo não era esse, não implementei nada robusto. Isso levou a limitação de armazenamento de instâncias, somente uma instância de classe pode ser armazenada por vez, ao criar uma nova, a nova sobrescreve a anterior.
 
 ```php
 <?php
@@ -128,11 +164,33 @@ use KeilielOliveira\AutoMaid\MagicMaid;
 require_once 'vendor/autoload.php';
 
 class A {
-    public function __construct( ?int $a, int $b = 10, int $c = 20 ) {
-    }
 }
 
-// A agora tem $a como null, $b como 10 e $c como 50
-$a = MagicMaid::use( ['a' => null, 'c' => 50] )::get( A::class );
+// cria uma nova instância de A e salva
+MagicMaid::new( A::class );
 
+// ignora a instância salva e sobrescreve com uma nova
+MagicMaid::new( A::class );
+```
+
+Portanto, quando se é necessário manter uma instância, o ideal é ir usando o método get(), que não sobrescreve a instância salva. Mas em casos onde precisa de uma nova e não quer perder a anterior, a melhor opção é remover manualmente a instância do escopo do AutoMaid.
+
+```php
+<?php
+
+use KeilielOliveira\AutoMaid\MagicMaid;
+
+require_once 'vendor/autoload.php';
+
+class A {
+}
+
+// cria uma nova instância de A e salva
+MagicMaid::get( A::class );
+
+// retorna a instância salva de A
+$object = MagicMaid::get( A::class );
+
+// $object mantém salva a instância anterior, e new cria uma nova
+MagicMaid::new( A::class );
 ```
