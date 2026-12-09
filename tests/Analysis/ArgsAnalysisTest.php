@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-use KeilielOliveira\AutoMaid\Analysis\ArgumentsAnalysis;
+use KeilielOliveira\AutoMaid\Analysis\ArgsAnalysis;
 use KeilielOliveira\AutoMaid\ValueObject\ArgSchema;
 use PHPUnit\Framework\TestCase;
 
-final class ArgumentsAnalysisTest extends TestCase {
-    private ArgumentsAnalysis $analyzer;
+final class ArgsAnalysisTest extends TestCase {
+    private ArgsAnalysis $analyzer;
 
     protected function setUp(): void {
-        $this->analyzer = new ArgumentsAnalysis();
+        $this->analyzer = new ArgsAnalysis();
     }
 
     public function testIsReturningEmptyArgsWhenClassHasNotConstructor(): void {
@@ -26,10 +26,9 @@ final class ArgumentsAnalysisTest extends TestCase {
     }
 
     public function testIsReturningConstructorArgumentsSchema(): void {
-        $returned = $this->analyzer->analyze( ClassWithConstructorArgs::class );
+        $returned = $this->analyzer->analyze( ClassWithAccessibleArgs::class );
         $expected = [
-            new ArgSchema( 'a', ['int'], false ),
-            new ArgSchema( 'b', ['mixed'], false ),
+            new ArgSchema( 'id', ['int'], false ),
         ];
 
         $this->assertEquals( $expected, $returned );

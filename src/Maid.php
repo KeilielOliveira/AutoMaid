@@ -4,18 +4,20 @@ declare(strict_types=1);
 
 namespace KeilielOliveira\AutoMaid;
 
-use Closure;
-use KeilielOliveira\AutoMaid\Analysis\ArgumentsAnalysis;
+use KeilielOliveira\AutoMaid\Analysis\ArgsAnalysis;
 use KeilielOliveira\AutoMaid\Errors\AutoMaidError;
 use KeilielOliveira\AutoMaid\Errors\HouseKeeperError;
 use KeilielOliveira\AutoMaid\Errors\MaidError;
-use KeilielOliveira\AutoMaid\ValueObject\ArgSchema;
+use KeilielOliveira\AutoMaid\Factories\ArgsFactory;
+use KeilielOliveira\AutoMaid\Validations\GeneralValidations;
+use KeilielOliveira\AutoMaid\ValueObject\ErrorTemplate;
 
 /**
  * Gerencia a injeção de dependências automatica em classes e funções.
  */
 class Maid {
-    private ArgumentsAnalysis $analyzer;
+    private GeneralValidations $validator;
+    private ArgsAnalysis $analyzer;
 
     /** @var array<non-empty-string, mixed> */
     private array $args = [];
@@ -24,189 +26,130 @@ class Maid {
      * @param HouseKeeper $houseKeeper instância do HouseKeeper usada por essa instância de Maid
      */
     public function __construct( private readonly HouseKeeper $houseKeeper = new HouseKeeper() ) {
-        $this->analyzer = new ArgumentsAnalysis();
+        $this->validator = new GeneralValidations();
+        $this->analyzer = new ArgsAnalysis();
     }
 
     /**
-     * Defini um conjunto de argumentos usados na criação da próxima classe ou execução da próxima função
-     * Os argumentos serão limpos logo após seu uso, sendo acessíveis somente diretamente pela classe ou função sendo executadas.
+     * Define um conjunto de argumentos de prioridade máxima usados para a criação da próxima instância ou execução dá próxima função.
+     * Esses argumentos são limpos após o uso, e devem seguir o padrão de nomenclatura de variáveis PHP.
      *
-     * @param array<non-empty-string, mixed> $args argumentos que serão usados
+     * @param array<non-empty-string, mixed> $args
      *
-     * @throws MaidError quando nome de um dos argumentos não segue o padrão do PHP
+     * @throws MaidError para erros no escopo da Maid
      */
     public function use( array $args ): self {
-        foreach ( $args as $argName => $arg ) {
-            if ( !preg_match( '/^[a-zA-Z][a-zA-Z0-9_]*$/', (string) $argName ) ) {
-                throw new MaidError( sprintf( 'Nome de argumento inválido "$%s", nomes de argumentos devem seguir o padrão PHP.', $argName ) );
-            }
-        }
+        $error = new ErrorTemplate( MaidError::class, 'Nome de argumento inválido "$%s" por não seguir o padrão de nomes de variáveis PHP.' );
+        $this->validator->isValidArgsNames( array_keys( $args ), $error );
+
         $this->args = $args;
 
         return $this;
     }
 
     /**
-     * Busca e retorna a última instância criada da classe ou interface passada
-     * Caso nenhuma instância seja encontrada, tenta criar uma nova com o método new().
+     * Recupera uma instância da classe ou interface passada, caso não encontre uma, cria uma nova.
      *
      * @template T of object
      *
-     * @param class-string<T> $classOrInterface classe ou interface que está sendo buscada
+     * @param class-string<T> $classOrInterface
      *
      * @return T
      *
-     * @throws MaidError     quando a interface ou classe abstrata passada não possui um bind
-     * @throws MaidError     quando a classe passada não existe
-     * @throws AutoMaidError incluí todos os erros do método new()
+     * @throws MaidError        para erros no escopo da Maid
+     * @throws HouseKeeperError para erros no escopo da HouseKeepe
+     * @throws AutoMaidError    para erros gerais
      */
     public function get( string $classOrInterface ): object {
-        if ( interface_exists( $classOrInterface ) || ( class_exists( $classOrInterface ) && ( new \ReflectionClass( $classOrInterface )->isAbstract() ) ) ) {
-            if ( !$this->houseKeeper->hasBind( $classOrInterface ) ) {
-                throw new MaidError( sprintf( 'Classe abstrata ou interface "%s" não possui um bind registrado.', $classOrInterface ) );
-            }
+        $class = $this->getClass( $classOrInterface );
+        $response = $this->houseKeeper->findInInstances( $class );
 
-            $classOrInterface = $this->houseKeeper->getBind( $classOrInterface );
-        }
-
-        if ( !class_exists( $classOrInterface ) ) {
-            throw new MaidError( sprintf( 'Classe "%s" não encontrada.', $classOrInterface ) );
-        }
-
-        if ( !$this->houseKeeper->hasInstance( $classOrInterface ) ) {
-            $object = $this->new( $classOrInterface );
+        if ( $response->found ) {
+            /** @var T $object */
+            $object = $response->arg;
         } else {
-            $object = $this->houseKeeper->getInstance( $classOrInterface );
+            $object = $this->new( $classOrInterface );
         }
 
         $this->args = [];
+        $this->houseKeeper->setInInstances( $object );
 
-        // @phpstan-ignore return.type ( objeto retornado é uma instância da classe ou interface recebida )
         return $object;
     }
 
     /**
-     * Cria uma nova instância da classe ou interface passada
-     * Objeto criado é salvo e pode ser recuperado com o método get()
-     * Este método sempre irá criar uma nova instância, independente de haver uma já criada ou não.
+     * Cria uma nova instância da classe ou interface passada.
      *
      * @template T of object
      *
-     * @param class-string<T> $classOrInterface classe ou interface ao qual deseja criar o objeto
+     * @param class-string<T> $classOrInterface
      *
      * @return T
      *
-     * @throws MaidError        quando a interface ou classe abstrata passada não possui um bind registrado
-     * @throws MaidError        quando a classe passada não existe
-     * @throws HouseKeeperError quando a busca por argumentos entra em loop
-     * @throws HouseKeeperError quando o argumento não é encontrado, não pode ser auto resolvido e não é opcional
-     * @throws MaidError        quando o tipo do argumento não é o esperado pelo construtor da classe
+     * @throws MaidError        para erros no escopo da Maid
+     * @throws HouseKeeperError para erros no escopo da HouseKeepe
+     * @throws AutoMaidError    para erros gerais
      */
     public function new( string $classOrInterface ): object {
-        if ( interface_exists( $classOrInterface ) || ( class_exists( $classOrInterface ) && ( new \ReflectionClass( $classOrInterface )->isAbstract() ) ) ) {
-            if ( !$this->houseKeeper->hasBind( $classOrInterface ) ) {
-                throw new MaidError( sprintf( 'Classe abstrata ou interface "%s" não possui um bind registrado.', $classOrInterface ) );
-            }
+        $class = $this->getClass( $classOrInterface );
 
-            $classOrInterface = $this->houseKeeper->getBind( $classOrInterface );
-        }
+        $schemas = $this->analyzer->analyze( $class );
+        $args = ( new ArgsFactory( $this->houseKeeper ) )->findArgs( $class, $schemas, $this->args );
 
-        if ( !class_exists( $classOrInterface ) ) {
-            throw new MaidError( sprintf( 'Classe "%s" não encontrada.', $classOrInterface ) );
-        }
-
-        $schemas = $this->analyzer->analyze( $classOrInterface );
-        $args = $this->getArgs( $classOrInterface, $schemas );
-        $object = new $classOrInterface( ...$args );
-
-        $this->houseKeeper->setInstance( $object );
         $this->args = [];
 
-        // @phpstan-ignore return.type ( objeto retornado é uma instância da classe ou interface recebida )
-        return $object;
+        // @phpstan-ignore return.type ( $class é a mesma class-string $classOrInterface )
+        return new $class( ...$args );
     }
 
     /**
-     * Executa a função ou Closure passada e retorna seu resultado.
+     * Executa a função passada e retorna o resultado.
      *
-     * @param non-empty-string|\Closure $function função a ser executada
+     * @param \Closure|callable-string $function
      *
-     * @throws MaidError        quando a função passada não existe
-     * @throws HouseKeeperError quando a busca por argumentos entra em loop
-     * @throws HouseKeeperError quando o argumento não é encontrado, não pode ser auto resolvido e não é opcional
-     * @throws MaidError        quando o tipo do argumento não é o esperado pela função
+     * @throws MaidError        para erros no escopo da Maid
+     * @throws HouseKeeperError para erros no escopo da HouseKeepe
+     * @throws AutoMaidError    para erros gerais
      */
     public function run( string|\Closure $function ): mixed {
-        if ( !$function instanceof \Closure && !function_exists( $function ) ) {
-            throw new MaidError( sprintf( 'Função "%s" não encontrada.', $function ) );
-        }
+        $error = new ErrorTemplate( MaidError::class, 'Função "%s" não encontrada.' );
+        $this->validator->hasFunction( $function, $error );
 
         $schemas = $this->analyzer->analyze( $function );
-        $args = $this->getArgs( $function, $schemas );
-
-        $this->args = [];
+        $args = ( new ArgsFactory( $this->houseKeeper ) )->findArgs( $function instanceof \Closure ? $function::class : $function, $schemas, $this->args );
 
         return $function( ...$args );
     }
 
     /**
-     * @param non-empty-string|\Closure $classOrFunction
-     * @param ArgSchema[]               $schemas
-     *
-     * @return mixed[]
+     * @return class-string
      */
-    private function getArgs( string|\Closure $classOrFunction, array $schemas ): array {
-        $classOrFunction = $classOrFunction instanceof \Closure ? 'Closure' : $classOrFunction;
-        $args = [];
+    private function getClass( string $classOrInterface ): string {
+        $error = new ErrorTemplate( MaidError::class, 'Classe ou interface "%s" não encontrada.' );
+        $this->validator->hasClassOrInterface( $classOrInterface, $error );
 
-        foreach ( $schemas as $schema ) {
-            if ( array_key_exists( $schema->name, $this->args ) ) {
-                $arg = $this->args[$schema->name];
-            } else {
-                try {
-                    $arg = $this->houseKeeper->findArg( $classOrFunction, $schema );
-                } catch ( HouseKeeperError $e ) {
-                    if ( !$schema->isOptional ) {
-                        throw $e;
-                    }
+        if ( interface_exists( $classOrInterface ) ) {
+            $response = $this->houseKeeper->findInBindings( $classOrInterface );
 
-                    continue;
-                }
+            if ( !$response->found ) {
+                throw new MaidError( sprintf( 'Interface "%s" não possui um bind.', $classOrInterface ) );
             }
 
-            $this->validateArgType( $classOrFunction, $arg, $schema );
-            $args[$schema->name] = $arg;
+            /** @var class-string $classOrInterface */
+            $classOrInterface = $response->arg;
         }
 
-        return $args;
-    }
+        if ( new \ReflectionClass( $classOrInterface )->isAbstract() ) {
+            $response = $this->houseKeeper->findInBindings( $classOrInterface );
 
-    /**
-     * @param non-empty-string $classOrFunction
-     */
-    private function validateArgType( string $classOrFunction, mixed $arg, ArgSchema $schema ): void {
-        if ( !in_array( 'mixed', $schema->type ) ) {
-            foreach ( $schema->type as $type ) {
-                if ( class_exists( $type ) && $arg instanceof $type ) {
-                    return;
-                }
-
-                if ( interface_exists( $type ) && $arg instanceof $type ) {
-                    return;
-                }
-
-                if ( get_debug_type( $arg ) === $type ) {
-                    return;
-                }
-
-                if ( 'float' === get_debug_type( $arg ) && 'int' === $type ) {
-                    return;
-                }
+            if ( !$response->found ) {
+                throw new MaidError( sprintf( 'Classe abstrata "%s" não possui um bind.', $classOrInterface ) );
             }
 
-            $messageArgs = [$schema->name, $classOrFunction, get_debug_type( $arg ), implode( '|', $schema->type )];
-
-            throw new MaidError( sprintf( 'Argumento "$%s" do construtor da classe ou função "%s" possui um tipo invalido "%s", esperava-se um dos seguintes tipos (%s).', ...$messageArgs ) );
+            /** @var class-string $classOrInterface */
+            $classOrInterface = $response->arg;
         }
+
+        return $classOrInterface;
     }
 }

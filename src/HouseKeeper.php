@@ -4,88 +4,67 @@ declare(strict_types=1);
 
 namespace KeilielOliveira\AutoMaid;
 
-use KeilielOliveira\AutoMaid\Errors\AutoMaidError;
 use KeilielOliveira\AutoMaid\Errors\HouseKeeperError;
-use KeilielOliveira\AutoMaid\ValueObject\ArgSchema;
+use KeilielOliveira\AutoMaid\Validations\GeneralValidations;
+use KeilielOliveira\AutoMaid\ValueObject\ArgValue;
+use KeilielOliveira\AutoMaid\ValueObject\ErrorTemplate;
 
-/*
- * Gerencia os argumentos definidos, bindings e instâncias criadas
- */
 class HouseKeeper {
+    private GeneralValidations $validator;
+
     /** @var array<non-empty-string, array<non-empty-string, mixed>> */
     private array $defaultArgs = [];
 
     /** @var array<non-empty-string, mixed> */
     private array $generalArgs = [];
 
-    /** @var array<non-empty-string, class-string> */
+    /** @var array<class-string, class-string> */
     private array $bindings = [];
 
-    /** @var array<non-empty-string, object> */
+    /** @var array<class-string, object> */
     private array $instances = [];
 
     /** @var string[] */
-    private array $stack = [];
+    private array $trace = [];
+
+    public function __construct() {
+        $this->validator = new GeneralValidations();
+    }
 
     /**
-     * Define um conjunto de argumentos padrão para a função ou classe passada.
+     * Defini um conjunto de argumentos padrão para a classe ou função passada.
      *
-     * @param class-string|non-empty-string  $classOrFunction nome da classe ou função que irá receber os argumentos padrão
-     * @param array<non-empty-string, mixed> $args            os argumentos padrão que serão salvos
+     * @param class-string|callable-string   $classOrFunction
+     * @param array<non-empty-string, mixed> $args
      *
-     * @throws HouseKeeperError quando a classe ou função passada não existe
-     * @throws HouseKeeperError quando a classe passada é abstrata
-     * @throws HouseKeeperError quando o nome de um argumento não segue o padrão PHP
+     * @throws HouseKeeperError para erros no escopo da HouseKeeper
      */
-    public function setDefaultArgsTo( string $classOrFunction, array $args ): void {
-        if ( !class_exists( $classOrFunction ) && !function_exists( $classOrFunction ) ) {
-            throw new HouseKeeperError( sprintf( 'Classe ou função "%s" não encontrada.', $classOrFunction ) );
-        }
-
-        if ( class_exists( $classOrFunction ) && ( new \ReflectionClass( $classOrFunction )->isAbstract() ) ) {
-            throw new HouseKeeperError( sprintf( 'Classe "%s" é abstrata.', $classOrFunction ) );
-        }
-
-        foreach ( $args as $argName => $arg ) {
-            $this->isValidArgName( $argName );
-        }
+    public function setInDefaultArgs( string $classOrFunction, array $args ): void {
+        $this->validateClassOrFunction( $classOrFunction );
+        $this->validateArgsNames( array_keys( $args ) );
 
         $this->defaultArgs[$classOrFunction] = $args;
     }
 
     /**
-     * Remove um conjunto de argumentos padrão definidos para a classe ou função passada.
+     * Remove um conjunto de argumentos padrão da classe passada.
      *
-     * @param class-string|non-empty-string $classOrFunction nome da classe ou função onde os argumentos padrão serão removidos
-     * @param non-empty-string              $args            nomes dos argumentos a serem removidos
+     * @param class-string|callable-string $classOrFunction
+     * @param non-empty-string             $args
      *
-     * @throws HouseKeeperError quando a classe ou função passada não existe
-     * @throws HouseKeeperError quando o nome de um argumento não segue o padrão PHP
-     * @throws HouseKeeperError quando a classe ou função passada não possui argumentos padrão definidos
-     * @throws HouseKeeperError quando um argumento não é encontrado
+     * @throws HouseKeeperError para erros no escopo da HouseKeeper
      */
-    public function removeDefaultArgsFrom( string $classOrFunction, string ...$args ): void {
-        if ( !class_exists( $classOrFunction ) && !function_exists( $classOrFunction ) ) {
-            throw new HouseKeeperError( sprintf( 'Classe ou função "%s" não encontrada.', $classOrFunction ) );
-        }
-
-        if ( class_exists( $classOrFunction ) && ( new \ReflectionClass( $classOrFunction )->isAbstract() ) ) {
-            throw new HouseKeeperError( sprintf( 'Classe "%s" é abstrata.', $classOrFunction ) );
-        }
+    public function removeFromDefaultArgs( string $classOrFunction, string ...$args ): void {
+        $this->validateClassOrFunction( $classOrFunction );
+        $this->validateArgsNames( $args );
 
         if ( !array_key_exists( $classOrFunction, $this->defaultArgs ) ) {
-            throw new HouseKeeperError( sprintf( 'Classe ou função "%s" não possui argumentos padrão definidos.', $classOrFunction ) );
+            throw new HouseKeeperError( sprintf( 'Classe ou função "%s" não possui argumentos pré-definidos.', $classOrFunction ) );
         }
 
         $defaultArgs = $this->defaultArgs[$classOrFunction];
 
         foreach ( $args as $argName ) {
-            $this->isValidArgName( $argName );
-
-            if ( !array_key_exists( $argName, $defaultArgs ) ) {
-                throw new HouseKeeperError( sprintf( 'Argumento "$%s" não encontrado dentro dos argumentos padrão da classe ou função "%s".', $argName, $classOrFunction ) );
-            }
-
             unset( $defaultArgs[$argName] );
         }
 
@@ -93,207 +72,236 @@ class HouseKeeper {
     }
 
     /**
-     * Define um conjunto de argumentos gerais que qualquer classe ou função poderão usar.
+     * Procura o argumento passado dentro dos argumentos padrão da classe ou função passada.
      *
-     * @param array<non-empty-string, mixed> $args argumentos gerais a serem salvos
+     * @param class-string|callable-string $classOrFunction
+     * @param non-empty-string             $arg
      *
-     * @throws HouseKeeperError quando o nome de um argumento não segue o padrão PHP
+     * @throws HouseKeeperError para erros no escopo da HouseKeeper
      */
-    public function setGeneralArgs( array $args ): void {
-        foreach ( $args as $argName => $arg ) {
-            $this->isValidArgName( $argName );
-            $this->generalArgs[$argName] = $arg;
+    public function findInDefaultArgs( string $classOrFunction, string $arg ): ArgValue {
+        $this->validateClassOrFunction( $classOrFunction );
+        $this->validateArgsNames( [$arg] );
+
+        if ( array_key_exists( $classOrFunction, $this->defaultArgs ) ) {
+            $defaultArgs = $this->defaultArgs[$classOrFunction];
+
+            if ( array_key_exists( $arg, $defaultArgs ) ) {
+                return new ArgValue( true, $defaultArgs[$arg] );
+            }
         }
+
+        return new ArgValue( false );
     }
 
     /**
-     * Remove um conjunto de argumentos gerais especificados.
+     * Defini um conjunto de argumentos gerais que qualquer classe ou função pode usar.
      *
-     * @param string $args argumentos gerais a serem removidos
+     * @param array<non-empty-string, mixed> $args
      *
-     * @throws HouseKeeperError quando o nome de um argumento não segue o padrão PHP
-     * @throws HouseKeeperError quando um argumento não é encontrado
+     * @throws HouseKeeperError para erros no escopo da HouseKeeper
      */
-    public function removeGeneralArgs( string ...$args ): void {
+    public function setInGeneralArgs( array $args ): void {
+        $this->validateArgsNames( array_keys( $args ) );
+        $this->generalArgs = array_merge( $this->generalArgs, $args );
+    }
+
+    /**
+     * Remove um conjunto de argumentos gerais.
+     *
+     * @param non-empty-string $args
+     *
+     * @throws HouseKeeperError para erros no escopo da HouseKeeper
+     */
+    public function removeFromGeneralArgs( string ...$args ): void {
+        $this->validateArgsNames( $args );
+
         foreach ( $args as $argName ) {
-            $this->isValidArgName( $argName );
-
-            if ( !array_key_exists( $argName, $this->generalArgs ) ) {
-                throw new HouseKeeperError( sprintf( 'Argumento "$%s" não encontrado dentro dos argumentos gerais.', $argName ) );
-            }
-
             unset( $this->generalArgs[$argName] );
         }
     }
 
     /**
-     * Conecta uma interface a uma classe, subsitiuindo o tipo da interface pela classe nos argumentos.
+     * Procura pelo argumento passado nos argumentos gerais.
      *
-     * @param class-string $classOrInterface classe abstrata ou interface
+     * @param non-empty-string $arg
+     *
+     * @throws HouseKeeperError para erros no escopo da HouseKeeper
+     */
+    public function findInGeneralArgs( string $arg ): ArgValue {
+        $this->validateArgsNames( [$arg] );
+
+        if ( array_key_exists( $arg, $this->generalArgs ) ) {
+            return new ArgValue( true, $this->generalArgs[$arg] );
+        }
+
+        return new ArgValue( false );
+    }
+
+    /**
+     * Faz um bind da interface ou classe abstrata passada com a classe passada.
+     *
+     * @param class-string $classOrInterface
      * @param class-string $class
      *
-     * @throws HouseKeeperError quando a classe abstrata interface passada não existe
-     * @throws HouseKeeperError quando a classe abstrata passada não é uma classe abstrata
-     * @throws HouseKeeperError quando a classe passada não existe
-     * @throws HouseKeeperError quando a classe passada não implementa a interface ou extende a classe abstrata
+     * @throws HouseKeeperError para erros no escopo da HouseKeeper
      */
-    public function bind( string $classOrInterface, string $class ): void {
-        if ( !interface_exists( $classOrInterface ) && !class_exists( $classOrInterface ) ) {
-            throw new HouseKeeperError( sprintf( 'Classe abstrata ou interface "%s" não encontrada.', $classOrInterface ) );
-        }
+    public function setInBindings( string $classOrInterface, string $class ): void {
+        $this->validateInterfaceOrAbstractClass( $classOrInterface );
+        $this->validateClass( $class );
 
-        if ( class_exists( $classOrInterface ) && !( new \ReflectionClass( $classOrInterface )->isAbstract() ) ) {
-            throw new HouseKeeperError( sprintf( 'Classe "%s" não é abstrata.', $classOrInterface ) );
-        }
-
-        if ( !class_exists( $class ) ) {
-            throw new HouseKeeperError( sprintf( 'Classe "%s" não encontrada.', $class ) );
-        }
-
-        if ( !in_array( $classOrInterface, class_implements( $class ) ) && !is_subclass_of( $class, $classOrInterface ) ) {
-            throw new HouseKeeperError( sprintf( 'Classe "%s" não implementa ou extende a interface ou classe abstrata "%s".', $class, $classOrInterface ) );
-        }
+        $error = new ErrorTemplate( HouseKeeperError::class, 'Classe "%s" não implementa a interface ou estende a classe abstrata "%s".' );
+        $this->validator->isValidBinding( $classOrInterface, $class, $error );
 
         $this->bindings[$classOrInterface] = $class;
     }
 
     /**
-     * @internal
+     * Remove o bind da classe abstrata ou interface passada.
      *
      * @param class-string $classOrInterface
+     *
+     * @throws HouseKeeperError para erros no escopo da HouseKeeper
      */
-    public function hasBind( string $classOrInterface ): bool {
-        if ( !interface_exists( $classOrInterface ) && !class_exists( $classOrInterface ) ) {
-            throw new HouseKeeperError( sprintf( 'Classe ou interface "%s" não encontrada.', $classOrInterface ) );
+    public function removeFromBindings( string $classOrInterface ): void {
+        $this->validateInterfaceOrAbstractClass( $classOrInterface );
+
+        if ( !array_key_exists( $classOrInterface, $this->bindings ) ) {
+            throw new HouseKeeperError( sprintf( 'Interface ou classe abstrata "%s" não possui um bind.', $classOrInterface ) );
         }
 
-        return array_key_exists( $classOrInterface, $this->bindings );
+        unset( $this->bindings[$classOrInterface] );
+    }
+
+    /**
+     * Procura um bind para a classe abstrata ou interface passada.
+     *
+     * @param class-string $classOrInterface
+     *
+     * @throws HouseKeeperError para erros no escopo da HouseKeeper
+     */
+    public function findInBindings( string $classOrInterface ): ArgValue {
+        $this->validateInterfaceOrAbstractClass( $classOrInterface );
+
+        if ( array_key_exists( $classOrInterface, $this->bindings ) ) {
+            return new ArgValue( true, $this->bindings[$classOrInterface] );
+        }
+
+        return new ArgValue( false );
     }
 
     /**
      * @internal
      *
-     * @param class-string $classOrInterface
-     *
-     * @return class-string
+     * Salva a instância passada
      */
-    public function getBind( string $classOrInterface ): string {
-        if ( !interface_exists( $classOrInterface ) && !class_exists( $classOrInterface ) ) {
-            throw new HouseKeeperError( sprintf( 'Classe ou interface "%s" não encontrada.', $classOrInterface ) );
-        }
-
-        if ( !$this->hasBind( $classOrInterface ) ) {
-            throw new HouseKeeperError( sprintf( 'Nenhum bind encontrado para a interface "%s".', $classOrInterface ) );
-        }
-
-        return $this->bindings[$classOrInterface];
-    }
-
-    /**
-     * @internal
-     */
-    public function setInstance( object $object ): void {
+    public function setInInstances( object $object ): void {
         $this->instances[$object::class] = $object;
     }
 
     /**
      * @internal
      *
-     * @param class-string $classOrInterface
+     * Remove a instância da classe passada
+     *
+     * @param class-string $class
+     *
+     * @throws HouseKeeperError para erros no escopo da HouseKeeper
      */
-    public function hasInstance( string $classOrInterface ): bool {
-        if ( $this->hasBind( $classOrInterface ) ) {
-            $classOrInterface = $this->getBind( $classOrInterface );
+    public function removeFromInstances( string $class ): void {
+        $this->validateClass( $class );
+
+        if ( !array_key_exists( $class, $this->instances ) ) {
+            throw new HouseKeeperError( sprintf( 'Classe "%s" não possui nenhuma instância salva.', $class ) );
         }
 
-        return array_key_exists( $classOrInterface, $this->instances );
+        unset( $this->instances[$class] );
     }
 
     /**
      * @internal
      *
-     * @param class-string $classOrInterface
+     * Procura a instância da classe passada
+     *
+     * @param class-string $class
+     *
+     * @throws HouseKeeperError para erros no escopo da HouseKeeper
      */
-    public function getInstance( string $classOrInterface ): object {
-        if ( $this->hasBind( $classOrInterface ) ) {
-            $classOrInterface = $this->getBind( $classOrInterface );
+    public function findInInstances( string $class ): ArgValue {
+        $this->validateClass( $class );
+
+        if ( array_key_exists( $class, $this->instances ) ) {
+            return new ArgValue( true, $this->instances[$class] );
         }
 
-        if ( !$this->hasInstance( $classOrInterface ) ) {
-            throw new HouseKeeperError( sprintf( 'Nenhuma instância encontrada para a classe "%s".', $classOrInterface ) );
-        }
+        return new ArgValue( false );
+    }
 
-        return $this->instances[$classOrInterface];
+    /**
+     * @internal
+     * !AVISO! não usar esse método, risco de ocasionar erros de execução
+     *
+     * Salva a string passada como traço de execução
+     */
+    public function setInTrace( string $trace ): void {
+        $this->trace[] = $trace;
+    }
+
+    /**
+     * @internal
+     * !AVISO! não usar esse método, risco de ocasionar erros de execução
+     *
+     * Remove o último traço adicionado
+     */
+    public function removeFromTrace(): void {
+        array_pop( $this->trace );
     }
 
     /**
      * @internal
      *
-     * @param non-empty-string $classOrFunction
+     * Procura pelo traço passado nos traços salvos
      */
-    public function findArg( string $classOrFunction, ArgSchema $schema ): mixed {
-        $this->inLoop( $classOrFunction, $schema );
-        $fails = [];
-        $this->stack[] = $classOrFunction;
-
-        if ( array_key_exists( $classOrFunction, $this->defaultArgs ) ) {
-            if ( array_key_exists( $schema->name, $this->defaultArgs[$classOrFunction] ) ) {
-                array_pop( $this->stack );
-
-                return $this->defaultArgs[$classOrFunction][$schema->name];
-            }
+    public function findInTrace( string $arg ): ArgValue {
+        if ( in_array( $arg, $this->trace ) ) {
+            return new ArgValue();
         }
 
-        foreach ( $schema->type as $type ) {
-            if ( interface_exists( $type ) && $this->hasBind( $type ) ) {
-                $type = $this->getBind( $type );
-            }
-
-            if ( array_key_exists( $schema->name, $this->generalArgs ) ) {
-                array_pop( $this->stack );
-
-                return $this->generalArgs[$schema->name];
-            }
-
-            if ( class_exists( $type ) ) {
-                if ( $this->hasInstance( $type ) ) {
-                    array_pop( $this->stack );
-
-                    return $this->getInstance( $type );
-                }
-
-                try {
-                    $this->inLoop( $type, $schema );
-                    $object = ( new Maid( $this ) )->new( $type );
-                    array_pop( $this->stack );
-
-                    return $object;
-                } catch ( AutoMaidError $e ) {
-                    if ( $e->isAbsolute() ) {
-                        throw $e;
-                    }
-
-                    $fails[] = $e;
-                }
-            }
-        }
-        array_pop( $this->stack );
-
-        throw new HouseKeeperError( sprintf( 'Argumento "%s" da classe ou função "%s" não encontrado, e impossível auto resolver.', $schema->name, $classOrFunction ), $fails );
-    }
-
-    private function isValidArgName( string $argName ): void {
-        if ( !preg_match( '/^[a-zA-Z][a-zA-Z0-9_]*$/', (string) $argName ) ) {
-            throw new HouseKeeperError( sprintf( 'Nome de argumento inválido "$%s", nomes de argumentos devem seguir o padrão PHP.', $argName ) );
-        }
+        return new ArgValue( false );
     }
 
     /**
-     * @param non-empty-string $class
+     * @phpstan-assert class-string|callable-string $classOrFunction
      */
-    private function inLoop( string $class, ArgSchema $schema ): void {
-        if ( in_array( $class, $this->stack ) ) {
-            throw new HouseKeeperError( sprintf( 'Loop detectado nas dependências da classe "%s", argumento "$%s".', $this->stack[count( $this->stack ) - 1], $schema->name ), [], true );
-        }
+    private function validateClassOrFunction( string $classOrFunction ): void {
+        $error = new ErrorTemplate( HouseKeeperError::class, 'Classe ou função "%s" não encontrada.' );
+        $this->validator->hasClassOrFunction( $classOrFunction, $error );
+
+        $error = new ErrorTemplate( HouseKeeperError::class, 'Classe "%s" é abstrata.' );
+        $this->validator->isNonAbstractClass( $classOrFunction, $error );
+    }
+
+    /**
+     * @param string[] $args
+     */
+    private function validateArgsNames( array $args ): void {
+        $error = new ErrorTemplate( HouseKeeperError::class, 'Nome de argumento inválido "$%s" por não seguir o padrão de nomes de variáveis PHP.' );
+        $this->validator->isValidArgsNames( $args, $error );
+    }
+
+    /**
+     * @phpstan-assert class-string $classOrInterface
+     */
+    private function validateInterfaceOrAbstractClass( string $classOrInterface ): void {
+        $error = new ErrorTemplate( HouseKeeperError::class, 'Interface ou classe abstrata "%s" não encontrada.' );
+        $this->validator->hasInterfaceOrAbstractClass( $classOrInterface, $error );
+    }
+
+    /**
+     * @phpstan-assert class-string $class
+     */
+    private function validateClass( string $class ): void {
+        $error = new ErrorTemplate( HouseKeeperError::class, 'Classe "%s" não encontrada.' );
+        $this->validator->hasClass( $class, $error );
     }
 }

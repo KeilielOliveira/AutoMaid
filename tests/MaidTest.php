@@ -16,68 +16,84 @@ final class MaidTest extends TestCase {
         $this->maid = new Maid( $this->houseKeeper );
     }
 
-    public function testThrowsErrorWithInvalidArgName(): void {
-        $args = ['_' => null];
+    public function testThrowsErrorInUseWithInvalidArgsNames(): void {
+        $this->expectException( MaidError::class );
+        $this->expectExceptionMessageIs( sprintf( 'Nome de argumento inválido "$%s" por não seguir o padrão de nomes de variáveis PHP.', '_arg' ) );
+
+        $this->maid->use( ['_arg' => null] );
+    }
+
+    public function testThrowsErrorWithInvalidClassOrInterface(): void {
+        $classOrInterface = 'My\Namespace\MyClass';
 
         $this->expectException( MaidError::class );
-        $this->expectExceptionMessageIs( sprintf( 'Nome de argumento inválido "$%s", nomes de argumentos devem seguir o padrão PHP.', '_' ) );
+        $this->expectExceptionMessageIs( sprintf( 'Classe ou interface "%s" não encontrada.', $classOrInterface ) );
 
-        $this->maid->use( $args );
+        // @phpstan-ignore argument.type ( doc block somente sinaliza o esperado, argumento errado sendo usado para testes )
+        $this->maid->get( $classOrInterface );
     }
 
-    /**
-     * Inclui o teste para verificar se Maid consegue recuperar valores NULL.
-     * Serve como teste para criação de novos objetos.
-     */
-    public function testIsUsingArgsPassedWithUseMethod(): void {
-        $args = ['a' => 10, 'b' => null];
+    public function testThrowsErrorWhenInterfaceHasNotBind(): void {
+        $interface = EmptyInterface::class;
 
-        $object = $this->maid->use( $args )->new( ClassWithConstructorArgs::class );
+        $this->expectException( MaidError::class );
+        $this->expectExceptionMessageIs( sprintf( 'Interface "%s" não possui um bind.', $interface ) );
 
-        $this->assertInstanceOf( ClassWithConstructorArgs::class, $object );
+        $this->maid->get( $interface );
     }
 
-    public function testIsGettingPrevBuiltObjects(): void {
+    public function testThrowsErrorWhenAbstractClassHasNotBind(): void {
+        $class = EmptyAbstractClass::class;
+
+        $this->expectException( MaidError::class );
+        $this->expectExceptionMessageIs( sprintf( 'Classe abstrata "%s" não possui um bind.', $class ) );
+
+        $this->maid->get( $class );
+    }
+
+    public function testIsBuildingNewObjectOfClass(): void {
         $class = ClassWithoutConstructor::class;
+        $object = $this->maid->new( $class );
 
-        $newObject = $this->maid->get( $class );
-        $this->assertInstanceOf( $class, $newObject );
-
-        $object = $this->maid->get( $class );
-        $this->assertSame( $newObject, $object );
+        $this->assertInstanceOf( $class, $object );
     }
 
-    public function testThrowsErrorWhenArgHasInvalidType(): void {
-        $args = ['a' => false];
-        $class = ClassWithConstructorArgs::class;
+    public function testIsGettingBuiltObjects(): void {
+        $class = ClassWithoutConstructor::class;
+        $object = $this->maid->get( $class );
 
-        $messageArgs = ['a', $class, get_debug_type( false ), get_debug_type( 10 )];
-        $this->expectException( MaidError::class );
-        $this->expectExceptionMessageIs( sprintf( 'Argumento "$%s" do construtor da classe ou função "%s" possui um tipo invalido "%s", esperava-se um dos seguintes tipos (%s).', ...$messageArgs ) );
+        $this->assertSame( $object, $this->maid->get( $class ) );
+    }
 
-        $this->maid->use( $args )->new( $class );
+    public function testIsBuildingObjectsFromInterfacesWithBind(): void {
+        $interface = EmptyInterface::class;
+        $this->houseKeeper->setInBindings( $interface, ClassThatImplementAllInterfaces::class );
+
+        $object = $this->maid->get( $interface );
+        $this->assertInstanceOf( $interface, $object );
+    }
+
+    public function testIsBuildingObjectsFromAbstractClassWithBind(): void {
+        $class = EmptyAbstractClass::class;
+        $this->houseKeeper->setInBindings( $class, ClassThatExtendsEmptyAbstractClass::class );
+
+        $obeject = $this->maid->get( $class );
+        $this->assertInstanceOf( $class, $obeject );
     }
 
     public function testIsRunningFunctions(): void {
-        $expected = 10;
-        $this->assertSame( $expected, $this->maid->use( ['arg' => $expected] )->run( 'functionThatReturnArg' ) );
+        $function = 'emptyFunction';
+        $this->assertNull( $this->maid->run( $function ) );
+        $this->assertNull( $this->maid->run( function (): null { return null; } ) );
     }
 
-    public function testIsAcceptingNullValuesPassedWithUseMethod(): void {
-        $args = ['arg' => null];
+    public function testThrowsErrorWithInvalidFunction(): void {
+        $function = 'invalidFunctionName';
 
-        $object = $this->maid->use( $args )->new( ClassWithNullArgType::class );
+        $this->expectException( MaidError::class );
+        $this->expectExceptionMessageIs( sprintf( 'Função "%s" não encontrada.', $function ) );
 
-        $this->assertInstanceOf( ClassWithNullArgType::class, $object );
-    }
-
-    public function testIsGettingObjectsWithBind(): void {
-        $interface = BindInterface::class;
-        $this->houseKeeper->bind( $interface, ClassWithBindInterface::class );
-
-        $object = $this->maid->new( ClassWithBindInterface::class );
-        $newObject = $this->maid->get( $interface );
-
-        $this->assertSame( $object, $newObject );
+        // @phpstan-ignore argument.type ( valor inválido sendo passado para testes )
+        $this->maid->run( $function );
     }
 }

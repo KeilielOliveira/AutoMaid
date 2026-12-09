@@ -6,7 +6,7 @@ namespace KeilielOliveira\AutoMaid\Analysis;
 
 use KeilielOliveira\AutoMaid\ValueObject\ArgSchema;
 
-class ArgumentsAnalysis {
+class ArgsAnalysis {
     /**
      * @return ArgSchema[]
      */

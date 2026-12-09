@@ -6,7 +6,7 @@ namespace KeilielOliveira\AutoMaid\Validations;
 
 use KeilielOliveira\AutoMaid\ValueObject\ErrorTemplate;
 
-class NamesValidator {
+class GeneralValidations {
     public function hasClassOrFunction( string $classOrFunction, ErrorTemplate $error ): void {
         if ( !class_exists( $classOrFunction ) && !function_exists( $classOrFunction ) ) {
             throw new $error->class( sprintf( $error->message, $classOrFunction ) );
@@ -60,5 +60,23 @@ class NamesValidator {
         }
 
         throw new $error->class( sprintf( $error->message, $class, $classOrInterface ) );
+    }
+
+    /**
+     * @phpstan-assert class-string $classOrInterface
+     */
+    public function hasClassOrInterface( string $classOrInterface, ErrorTemplate $error ): void {
+        if ( !class_exists( $classOrInterface ) && !interface_exists( $classOrInterface ) ) {
+            throw new $error->class( sprintf( $error->message, $classOrInterface ) );
+        }
+    }
+
+    /**
+     * @phpstan-assert callable $function
+     */
+    public function hasFunction( string|\Closure $function, ErrorTemplate $error ): void {
+        if ( !$function instanceof \Closure && !function_exists( $function ) ) {
+            throw new $error->class( sprintf( $error->message, $function ) );
+        }
     }
 }

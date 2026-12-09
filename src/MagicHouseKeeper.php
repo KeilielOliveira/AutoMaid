@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace KeilielOliveira\AutoMaid;
 
 use KeilielOliveira\AutoMaid\Errors\HouseKeeperError;
+use KeilielOliveira\AutoMaid\ValueObject\ArgValue;
 
 class MagicHouseKeeper {
     private static function getHouseKeeper(): HouseKeeper {
@@ -12,68 +13,94 @@ class MagicHouseKeeper {
     }
 
     /**
-     * Define um conjunto de argumentos padrão para a função ou classe passada.
+     * Defini um conjunto de argumentos padrão para a classe ou função passada.
      *
-     * @param class-string|non-empty-string  $classOrFunction nome da classe ou função que irá receber os argumentos padrão
-     * @param array<non-empty-string, mixed> $args            os argumentos padrão que serão salvos
+     * @param class-string|callable-string   $classOrFunction
+     * @param array<non-empty-string, mixed> $args
      *
-     * @throws HouseKeeperError quando a classe ou função passada não existe
-     * @throws HouseKeeperError quando a classe passada é abstrata
-     * @throws HouseKeeperError quando o nome de um argumento não segue o padrão PHP
+     * @throws HouseKeeperError para erros no escopo da HouseKeeper
      */
-    public static function setDefaultArgsTo( string $classOrFunction, array $args ): void {
-        self::getHouseKeeper()->setDefaultArgsTo( $classOrFunction, $args );
+    public static function setInDefaultArgs( string $classOrFunction, array $args ): void {
+        self::getHouseKeeper()->setInDefaultArgs( $classOrFunction, $args );
     }
 
     /**
-     * Remove um conjunto de argumentos padrão definidos para a classe ou função passada.
+     * Remove um conjunto de argumentos padrão da classe passada.
      *
-     * @param class-string|non-empty-string $classOrFunction nome da classe ou função onde os argumentos padrão serão removidos
-     * @param non-empty-string              $args            nomes dos argumentos a serem removidos
+     * @param class-string|callable-string $classOrFunction
+     * @param non-empty-string             $args
      *
-     * @throws HouseKeeperError quando a classe ou função passada não existe
-     * @throws HouseKeeperError quando o nome de um argumento não segue o padrão PHP
-     * @throws HouseKeeperError quando um argumento não é encontrado
+     * @throws HouseKeeperError para erros no escopo da HouseKeeper
      */
-    public static function removeDefaultArgsFrom( string $classOrFunction, string ...$args ): void {
-        self::getHouseKeeper()->removeDefaultArgsFrom( $classOrFunction, ...$args );
+    public static function removeFromDefaultArgs( string $classOrFunction, string ...$args ): void {
+        self::getHouseKeeper()->removeFromDefaultArgs( $classOrFunction, ...$args );
     }
 
     /**
-     * Define um conjunto de argumentos gerais que qualquer classe ou função poderão usar.
+     * Procura o argumento passado dentro dos argumentos padrão da classe ou função passada.
      *
-     * @param array<non-empty-string, mixed> $args argumentos gerais a serem salvos
+     * @param class-string|callable-string $classOrFunction
+     * @param non-empty-string             $arg
      *
-     * @throws HouseKeeperError quando o nome de um argumento não segue o padrão PHP
+     * @throws HouseKeeperError para erros no escopo da HouseKeeper
      */
-    public static function setGeneralArgs( array $args ): void {
-        self::getHouseKeeper()->setGeneralArgs( $args );
+    public static function findInDefaultArgs( string $classOrFunction, string $arg ): ArgValue {
+        return self::getHouseKeeper()->findInDefaultArgs( $classOrFunction, $arg );
     }
 
     /**
-     * Remove um conjunto de argumentos gerais especificados.
+     * Defini um conjunto de argumentos gerais que qualquer classe ou função pode usar.
      *
-     * @param string $args argumentos gerais a serem removidos
+     * @param array<non-empty-string, mixed> $args
      *
-     * @throws HouseKeeperError quando o nome de um argumento não segue o padrão PHP
-     * @throws HouseKeeperError quando um argumento não é encontrado
+     * @throws HouseKeeperError para erros no escopo da HouseKeeper
      */
-    public static function removeGeneralArgs( string ...$args ): void {
-        self::getHouseKeeper()->removeGeneralArgs( ...$args );
+    public static function setInGeneralArgs( array $args ): void {
+        self::getHouseKeeper()->setInGeneralArgs( $args );
     }
 
     /**
-     * Conecta uma interface a uma classe, subsitiuindo o tipo da interface pela classe nos argumentos.
+     * Remove um conjunto de argumentos gerais.
      *
-     * @param class-string $classOrInterface classe abstrata ou interface
+     * @param non-empty-string $args
+     *
+     * @throws HouseKeeperError para erros no escopo da HouseKeeper
+     */
+    public static function removeFromGeneralArgs( string ...$args ): void {
+        self::getHouseKeeper()->removeFromGeneralArgs( ...$args );
+    }
+
+    /**
+     * Procura pelo argumento passado nos argumentos gerais.
+     *
+     * @param non-empty-string $arg
+     *
+     * @throws HouseKeeperError para erros no escopo da HouseKeeper
+     */
+    public static function findInGeneralArgs( string $arg ): ArgValue {
+        return self::getHouseKeeper()->findInGeneralArgs( $arg );
+    }
+
+    /**
+     * Faz um bind da interface ou classe abstrata passada com a classe passada.
+     *
+     * @param class-string $classOrInterface
      * @param class-string $class
      *
-     * @throws HouseKeeperError quando a classe abstrata interface passada não existe
-     * @throws HouseKeeperError quando a classe abstrata passada não é uma classe abstrata
-     * @throws HouseKeeperError quando a classe passada não existe
-     * @throws HouseKeeperError quando a classe passada não implementa a interface ou extende a classe abstrata
+     * @throws HouseKeeperError para erros no escopo da HouseKeeper
      */
-    public static function bind( string $classOrInterface, string $class ): void {
-        self::getHouseKeeper()->bind( $classOrInterface, $class );
+    public static function setInBindings( string $classOrInterface, string $class ): void {
+        self::getHouseKeeper()->setInBindings( $classOrInterface, $class );
+    }
+
+    /**
+     * Remove o bind da classe abstrata ou interface passada.
+     *
+     * @param class-string $classOrInterface
+     *
+     * @throws HouseKeeperError para erros no escopo da HouseKeeper
+     */
+    public static function removeFromBindings( string $classOrInterface ): void {
+        self::getHouseKeeper()->removeFromBindings( $classOrInterface );
     }
 }

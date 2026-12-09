@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 use KeilielOliveira\AutoMaid\Errors\HouseKeeperError;
 use KeilielOliveira\AutoMaid\HouseKeeper;
-use KeilielOliveira\AutoMaid\ValueObject\ArgSchema;
 use PHPUnit\Framework\TestCase;
 
 final class HouseKeeperTest extends TestCase {
@@ -14,98 +13,142 @@ final class HouseKeeperTest extends TestCase {
         $this->houseKeeper = new HouseKeeper();
     }
 
-    public function testThrowErrorWhenArgNotFound(): void {
-        $arg = new ArgSchema( 'arg', ['mixed'], false );
+    public function testIsSettingGettingAndRemovingDefaultArgsTo(): void {
+        $arg = null;
+        $args = ['arg' => $arg];
+        $class = ClassWithoutConstructor::class;
 
-        $this->expectException( HouseKeeperError::class );
-        $this->expectExceptionMessageIs( sprintf( 'Argumento "%s" da classe ou função "%s" não encontrado, e impossível auto resolver.', $arg->name, ClassWithoutConstructor::class ) );
+        $this->houseKeeper->setInDefaultArgs( $class, $args );
+        $returned = $this->houseKeeper->findInDefaultArgs( $class, 'arg' );
 
-        $this->houseKeeper->findArg( ClassWithoutConstructor::class, $arg );
+        $this->assertSame( $arg, $returned->arg );
+
+        $this->houseKeeper->removeFromDefaultArgs( $class, 'arg' );
+        $this->assertFalse( $this->houseKeeper->findInDefaultArgs( $class, 'arg' )->found );
     }
 
-    public function testIsFoundPrevBuiltObjects(): void {
+    public function testThrowsErrorInDefaultArgsWithInvalidClass(): void {
+        $class = 'My\Namespace\MyClass';
+
+        $this->expectException( HouseKeeperError::class );
+        $this->expectExceptionMessageIs( sprintf( 'Classe ou função "%s" não encontrada.', $class ) );
+
+        // @phpstan-ignore argument.type ( valor inválido sendo passado para testes )
+        $this->houseKeeper->setInDefaultArgs( $class, [] );
+    }
+
+    public function testThrowsErrorInDefaultArgsWithAbstractClass(): void {
+        $class = EmptyAbstractClass::class;
+
+        $this->expectException( HouseKeeperError::class );
+        $this->expectExceptionMessageIs( sprintf( 'Classe "%s" é abstrata.', $class ) );
+
+        $this->houseKeeper->setInDefaultArgs( $class, [] );
+    }
+
+    public function testThrowsErrorInDefaultArgsWithInvalidFunction(): void {
+        $function = 'myFunction';
+
+        $this->expectException( HouseKeeperError::class );
+        $this->expectExceptionMessageIs( sprintf( 'Classe ou função "%s" não encontrada.', $function ) );
+
+        // @phpstan-ignore argument.type ( valor inválido sendo passado para testes )
+        $this->houseKeeper->setInDefaultArgs( $function, [] );
+    }
+
+    public function testThrowsErrorInDefaultArgsWithInvalidArgName(): void {
+        $args = ['arg' => null, 'Arg' => null, '_arg' => null];
+
+        $this->expectException( HouseKeeperError::class );
+        $this->expectExceptionMessageIs( sprintf( 'Nome de argumento inválido "$%s" por não seguir o padrão de nomes de variáveis PHP.', '_arg' ) );
+
+        $this->houseKeeper->setInDefaultArgs( ClassWithoutConstructor::class, $args );
+    }
+
+    public function testThrowsErrorWhenClassOrFunctionNotHasDefaultArgs(): void {
+        $class = ClassWithoutConstructor::class;
+
+        $this->expectException( HouseKeeperError::class );
+        $this->expectExceptionMessageIs( sprintf( 'Classe ou função "%s" não possui argumentos pré-definidos.', $class ) );
+
+        $this->houseKeeper->removeFromDefaultArgs( $class, 'arg' );
+    }
+
+    public function testIsSettingGettingAndRemovingBindings(): void {
+        $interface = EmptyInterface::class;
+        $class = ClassThatImplementAllInterfaces::class;
+
+        $this->houseKeeper->setInBindings( $interface, $class );
+        $this->assertSame( $class, $this->houseKeeper->findInBindings( $interface )->arg );
+
+        $this->houseKeeper->removeFromBindings( $interface );
+        $this->assertFalse( $this->houseKeeper->findInBindings( $interface )->found );
+    }
+
+    public function testThrowsErrorInBindingWithInvalidInterface(): void {
+        $interface = 'My\Namespace\MyInterface';
+
+        $this->expectException( HouseKeeperError::class );
+        $this->expectExceptionMessageIs( sprintf( 'Interface ou classe abstrata "%s" não encontrada.', $interface ) );
+
+        // @phpstan-ignore argument.type ( valor inválido sendo passado para testes )
+        $this->houseKeeper->setInBindings( $interface, ClassWithoutConstructor::class );
+    }
+
+    public function testThrowsErrorInBindingWithInvalidAbstractClass(): void {
+        $class = ClassWithoutConstructor::class;
+
+        $this->expectException( HouseKeeperError::class );
+        $this->expectExceptionMessageIs( sprintf( 'Interface ou classe abstrata "%s" não encontrada.', $class ) );
+
+        $this->houseKeeper->setInBindings( $class, ClassWithoutConstructor::class );
+    }
+
+    public function testThrowsErrorInBindingWithInvalidClass(): void {
+        $class = 'My\Namespace\MyClass';
+
+        $this->expectException( HouseKeeperError::class );
+        $this->expectExceptionMessageIs( sprintf( 'Classe "%s" não encontrada.', $class ) );
+
+        // @phpstan-ignore argument.type ( valor inválido sendo passado para testes )
+        $this->houseKeeper->setInBindings( EmptyInterface::class, $class );
+    }
+
+    public function testThrowsErrorInBindingWhenClassNotImplementsInterfaceOrExtendsAbstractClass(): void {
+        $class = ClassWithoutConstructor::class;
+        $interface = EmptyInterface::class;
+
+        $this->expectException( HouseKeeperError::class );
+        $this->expectExceptionMessageIs( sprintf( 'Classe "%s" não implementa a interface ou estende a classe abstrata "%s".', $class, $interface ) );
+
+        $this->houseKeeper->setInBindings( $interface, $class );
+    }
+
+    public function testThrowsErrorInBindingWhenInterfaceOrAbstractClassNotHasBind(): void {
+        $class = EmptyAbstractClass::class;
+
+        $this->expectException( HouseKeeperError::class );
+        $this->expectExceptionMessageIs( sprintf( 'Interface ou classe abstrata "%s" não possui um bind.', $class ) );
+
+        $this->houseKeeper->removeFromBindings( $class );
+    }
+
+    public function testIsSettingGettingAndRemovingInstances(): void {
         $object = new ClassWithoutConstructor();
-        $this->houseKeeper->setInstance( $object );
-        $arg = new ArgSchema( 'arg', [$object::class], false );
+        $this->houseKeeper->setInInstances( $object );
 
-        $this->assertSame( $object, $this->houseKeeper->findArg( $object::class, $arg ) );
+        $this->assertSame( $object, $this->houseKeeper->findInInstances( ClassWithoutConstructor::class )->arg );
+
+        $this->houseKeeper->removeFromInstances( ClassWithoutConstructor::class );
+        $this->assertFalse( $this->houseKeeper->findInInstances( ClassWithoutConstructor::class )->found );
     }
 
-    public function testIsAutoResolvingArg(): void {
+    public function testThrowsErrorInInstancesWhenClassNotHasSavedInstance(): void {
         $class = ClassWithoutConstructor::class;
-        $arg = new ArgSchema( 'arg', [$class], false );
-
-        $this->assertInstanceOf( $class, $this->houseKeeper->findArg( ClassWithEmptyConstructor::class, $arg ) );
-    }
-
-    public function testThrowsErrorWhenInLoop(): void {
-        $class = ClassWithLoopDependenciesEnd::class;
-        $arg = new ArgSchema( 'arg', [ClassWithLoopDependenciesStart::class], false );
 
         $this->expectException( HouseKeeperError::class );
-        $this->expectExceptionMessageIs( sprintf( 'Loop detectado nas dependências da classe "%s", argumento "$start".', $class ) );
+        $this->expectExceptionMessageIs( sprintf( 'Classe "%s" não possui nenhuma instância salva.', $class ) );
 
-        $this->houseKeeper->findArg( ClassWithoutConstructor::class, $arg );
-    }
-
-    public function testIsCleaningObjectsStack(): void {
-        $class = ClassWithoutConstructor::class;
-        $arg = new ArgSchema( 'arg', [$class], false );
-
-        $this->houseKeeper->findArg( ClassWithEmptyConstructor::class, $arg );
-        $this->houseKeeper->findArg( ClassWithEmptyConstructor::class, $arg );
-
-        // Se chegou ao final sem erros, então não foi detectado um falso loop
-        // @phpstan-ignore method.alreadyNarrowedType ( sempre vai ser true )
-        $this->assertTrue( true );
-    }
-
-    public function testIsBindingClassInInterface(): void {
-        $class = ClassWithBindInterface::class;
-        $this->houseKeeper->bind( BindInterface::class, $class );
-        $arg = new ArgSchema( 'arg', [BindInterface::class], false );
-
-        $object = $this->houseKeeper->findArg( ClassWithoutConstructor::class, $arg );
-        $this->assertInstanceOf( $class, $object );
-    }
-
-    public function testThrowsErrorWithInvalidInterface(): void {
-        $interface = ClassWithoutConstructor::class;
-
-        $this->expectException( HouseKeeperError::class );
-        $this->expectExceptionMessageIs( sprintf( 'Classe "%s" não é abstrata.', $interface ) );
-
-        $this->houseKeeper->bind( $interface, ClassWithoutConstructor::class );
-    }
-
-    public function testThrowsErrorWhenInInterfaceLoop(): void {
-        $arg = new ArgSchema( 'arg', [BindInterface::class], false );
-        $this->houseKeeper->bind( BindInterface::class, ClassWithLoopInterface::class );
-
-        $this->expectException( HouseKeeperError::class );
-        $this->expectExceptionMessageIs( sprintf( 'Loop detectado nas dependências da classe "%s", argumento "$interface".', ClassWithLoopInterface::class ) );
-
-        $this->houseKeeper->findArg( ClassWithoutConstructor::class, $arg );
-    }
-
-    public function testIsBindingClassInAbstractClass(): void {
-        $class = ClassThatExtendsAbstractClass::class;
-        $this->houseKeeper->bind( AbstractClass::class, $class );
-        $arg = new ArgSchema( 'arg', [AbstractClass::class], false );
-
-        $object = $this->houseKeeper->findArg( ClassWithoutConstructor::class, $arg );
-        $this->assertInstanceOf( $class, $object );
-    }
-
-    public function testIsSettingAndGettingDefaultArgs(): void {
-        $this->houseKeeper->setDefaultArgsTo( ClassWithOptionalConstructorArgs::class, ['arg' => 50] );
-        $this->houseKeeper->setGeneralArgs( ['arg' => 25] );
-        $arg = new ArgSchema( 'arg', ['int'], false );
-
-        $defaultArg = $this->houseKeeper->findArg( ClassWithOptionalConstructorArgs::class, $arg );
-        $generalArg = $this->houseKeeper->findArg( ClassWithoutConstructor::class, $arg );
-
-        $this->assertSame( 50, $defaultArg );
-        $this->assertSame( 25, $generalArg );
+        $this->houseKeeper->removeFromInstances( $class );
     }
 }
