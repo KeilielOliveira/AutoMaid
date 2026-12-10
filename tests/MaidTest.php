@@ -77,8 +77,16 @@ final class MaidTest extends TestCase {
         $class = EmptyAbstractClass::class;
         $this->houseKeeper->setInBindings( $class, ClassThatExtendsEmptyAbstractClass::class );
 
-        $obeject = $this->maid->get( $class );
-        $this->assertInstanceOf( $class, $obeject );
+        $object = $this->maid->get( $class );
+        $this->assertInstanceOf( $class, $object );
+    }
+
+    public function testIsBuildingObjectsFromClassWithBindInArgs(): void {
+        $class = ClassThatDependsOnClassThatImplementsInterface::class;
+        $this->houseKeeper->setInBindings( EmptyInterface::class, ClassThatImplementAllInterfaces::class );
+
+        $object = $this->maid->get( $class );
+        $this->assertInstanceOf( $class, $object );
     }
 
     public function testIsRunningFunctions(): void {
@@ -95,5 +103,19 @@ final class MaidTest extends TestCase {
 
         // @phpstan-ignore argument.type ( valor inválido sendo passado para testes )
         $this->maid->run( $function );
+    }
+
+    public function testIsBuildingObjectsWithOptionalArgs(): void {
+        $class = ClassWithOptionalAndNullableArg::class;
+
+        $object = $this->maid->new( $class );
+        $this->assertInstanceOf( $class, $object );
+    }
+
+    public function testIsTryingAllTypesBeforeThrowsError(): void {
+        $class = ClassWithArgThatAcceptMultipleObjectsTypes::class;
+        $object = $this->maid->new( $class );
+
+        $this->assertInstanceOf( ClassWithoutConstructor::class, $object->arg );
     }
 }

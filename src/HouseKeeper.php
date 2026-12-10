@@ -72,8 +72,9 @@ class HouseKeeper {
     }
 
     /**
+     * Procura o argumento passado dentro dos argumentos padrão da classe ou função passada.
+     *
      * @internal
-     * Procura o argumento passado dentro dos argumentos padrão da classe ou função passada
      *
      * @param class-string|callable-string $classOrFunction
      * @param non-empty-string             $arg
@@ -123,8 +124,9 @@ class HouseKeeper {
     }
 
     /**
+     * Procura pelo argumento passado nos argumentos gerais.
+     *
      * @internal
-     * Procura pelo argumento passado nos argumentos gerais
      *
      * @param non-empty-string $arg
      *
@@ -176,8 +178,9 @@ class HouseKeeper {
     }
 
     /**
+     * Procura um bind para a classe abstrata ou interface passada.
+     *
      * @internal
-     * Procura um bind para a classe abstrata ou interface passada
      *
      * @param class-string $classOrInterface
      *
@@ -194,18 +197,18 @@ class HouseKeeper {
     }
 
     /**
-     * @internal
+     * Salva a instância passada.
      *
-     * Salva a instância passada
+     * @internal
      */
     public function setInInstances( object $object ): void {
         $this->instances[$object::class] = $object;
     }
 
     /**
-     * @internal
+     * Remove a instância da classe passada.
      *
-     * Remove a instância da classe passada
+     * @internal
      *
      * @param class-string $class
      *
@@ -222,9 +225,9 @@ class HouseKeeper {
     }
 
     /**
-     * @internal
+     * Procura a instância da classe passada.
      *
-     * Procura a instância da classe passada
+     * @internal
      *
      * @param class-string $class
      *
@@ -241,29 +244,30 @@ class HouseKeeper {
     }
 
     /**
-     * @internal
+     * Salva a string passada como traço de execução.
+     *
      * !AVISO! não usar esse método, risco de ocasionar erros de execução
      *
-     * Salva a string passada como traço de execução
+     * @internal
      */
     public function setInTrace( string $trace ): void {
         $this->trace[] = $trace;
     }
 
     /**
-     * @internal
-     * !AVISO! não usar esse método, risco de ocasionar erros de execução
+     * Remove o último traço adicionado * @internal
      *
-     * Remove o último traço adicionado
+     * !AVISO! não usar esse método, risco de ocasionar erros de execução
+     * @internal
      */
     public function removeFromTrace(): void {
         array_pop( $this->trace );
     }
 
     /**
-     * @internal
+     * Procura pelo traço passado nos traços salvos.
      *
-     * Procura pelo traço passado nos traços salvos
+     * @internal
      */
     public function findInTrace( string $arg ): ArgValue {
         if ( in_array( $arg, $this->trace ) ) {

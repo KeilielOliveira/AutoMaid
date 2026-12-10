@@ -96,10 +96,12 @@ class Maid {
         $schemas = $this->analyzer->analyze( $class );
         $args = ( new ArgsFactory( $this->houseKeeper ) )->findArgs( $class, $schemas, $this->args );
 
+        /** @var T */
+        $object = new $class( ...$args );
+        $this->houseKeeper->setInInstances( $object );
         $this->args = [];
 
-        // @phpstan-ignore return.type ( $class é a mesma class-string $classOrInterface )
-        return new $class( ...$args );
+        return $object;
     }
 
     /**
@@ -117,6 +119,8 @@ class Maid {
 
         $schemas = $this->analyzer->analyze( $function );
         $args = ( new ArgsFactory( $this->houseKeeper ) )->findArgs( $function instanceof \Closure ? $function::class : $function, $schemas, $this->args );
+
+        $this->args = [];
 
         return $function( ...$args );
     }

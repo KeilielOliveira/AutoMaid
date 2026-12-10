@@ -16,6 +16,12 @@ interface EmptyInterface {
 class ClassThatImplementAllInterfaces implements EmptyInterface {
 }
 
+class ClassThatDependsOnClassThatImplementsInterface {
+    // @phpstan-ignore constructor.unusedParameter
+    public function __construct( ClassThatImplementAllInterfaces $arg ) {
+    }
+}
+
 abstract class EmptyAbstractClass {
 }
 
@@ -52,5 +58,16 @@ class LoopClassMiddle {
 class LoopClassEnd {
     // @phpstan-ignore constructor.unusedParameter
     public function __construct( LoopClassStart $start ) {
+    }
+}
+
+class ClassWithOptionalAndNullableArg {
+    // @phpstan-ignore constructor.unusedParameter
+    public function __construct( ?ClassWithAccessibleArgs $arg = null ) {
+    }
+}
+
+class ClassWithArgThatAcceptMultipleObjectsTypes {
+    public function __construct( public readonly ClassWithAccessibleArgs|ClassWithoutConstructor $arg ) {
     }
 }

@@ -43,18 +43,20 @@ class ArgsFactory {
                 $result = $this->tryFoundArgInHouseKeeper( $classOrFunction, $schema );
 
                 if ( $result->found ) {
-                    $arg = $result->arg;
+                    $arg = $result;
                 } else {
                     $arg = $this->tryAutoResolveArg( $classOrFunction, $schema, $args );
                 }
 
-                if ( null === $arg ) {
+                if ( !$arg->found ) {
                     if ( $schema->isOptional ) {
                         continue;
                     }
 
                     throw new MaidError( sprintf( 'Argumento "$%s" da classe "%s" não pode ser resolvido.', $schema->name, $classOrFunction ) );
                 }
+
+                $arg = $arg->arg;
             }
 
             $this->validateArgType( $classOrFunction, $schema, $arg );
@@ -81,6 +83,15 @@ class ArgsFactory {
         }
 
         foreach ( $schema->type as $type ) {
+            if ( interface_exists( $type ) ) {
+                $response = $this->houseKeeper->findInBindings( $type );
+
+                if ( $response->found ) {
+                    /** @var class-string $type */
+                    $type = $response->arg;
+                }
+            }
+
             if ( class_exists( $type ) ) {
                 $result = $this->houseKeeper->findInInstances( $type );
 
@@ -96,24 +107,26 @@ class ArgsFactory {
     /**
      * @param array<non-empty-string, mixed> $args
      */
-    private function tryAutoResolveArg( string $class, ArgSchema $schema, array $args ): ?object {
+    private function tryAutoResolveArg( string $class, ArgSchema $schema, array $args ): ArgValue {
         foreach ( $schema->type as $type ) {
-            if ( class_exists( $type ) ) {
+            if ( class_exists( $type ) || interface_exists( $type ) ) {
                 try {
                     $this->validateIsInLoop( $class, $type, $schema );
                     $this->houseKeeper->setInTrace( $type );
                     $object = ( new Maid( $this->houseKeeper ) )->use( $args )->new( $type );
-                } catch ( \Throwable $e ) {
-                    throw $e;
+
+                    return new ArgValue( true, $object );
+                } catch ( AutoMaidError $e ) {
+                    if ( $e->isAbsolute() ) {
+                        throw $e;
+                    }
                 } finally {
                     $this->houseKeeper->removeFromTrace();
                 }
-
-                return $object;
             }
         }
 
-        return null;
+        return new ArgValue( false );
     }
 
     private function validateArgType( string $class, ArgSchema $schema, mixed $arg ): void {
@@ -142,7 +155,7 @@ class ArgsFactory {
         $response = $this->houseKeeper->findInTrace( $type );
 
         if ( $response->found ) {
-            throw new MaidError( sprintf( 'Loop detectado no argumento "$%s" da classe "%s".', $schema->name, $class ) );
+            throw new MaidError( sprintf( 'Loop detectado no argumento "$%s" da classe "%s".', $schema->name, $class ), [], true );
         }
     }
 }
