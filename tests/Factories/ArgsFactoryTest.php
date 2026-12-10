@@ -142,4 +142,14 @@ final class ArgsFactoryTest extends TestCase {
 
         $this->assertNotEmpty( $response );
     }
+
+    public function testIsAcceptingAllTypesInMixedType(): void {
+        $class = ClassWithoutConstructor::class;
+        $schemas = [
+            new ArgSchema( 'argA', ['mixed'], false ),
+        ];
+
+        $response = $this->argsFactory->findArgs( $class, $schemas, ['argA' => false, 'argB' => null] );
+        $this->assertSame( ['argA' => false], $response );
+    }
 }

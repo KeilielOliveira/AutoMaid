@@ -148,6 +148,10 @@ class ArgsFactory {
             }
         }
 
+        if ( in_array( 'mixed', $schema->type ) ) {
+            return;
+        }
+
         throw new MaidError( sprintf( 'Argumento "$%s" da classe ou função "%s" esperava um dos seguintes tipos (%s), mas recebeu "%s".', $schema->name, $class, implode( '|', $schema->type ), get_debug_type( $arg ) ) );
     }
 

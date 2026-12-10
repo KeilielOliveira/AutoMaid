@@ -53,6 +53,8 @@ class ArgsAnalysis {
             $type = $arg->getType();
             $types = [];
 
+            echo get_debug_type( $type );
+
             if ( !$type instanceof \ReflectionUnionType ) {
                 if ( $type instanceof \ReflectionNamedType ) {
                     $types[] = $type->getName();
